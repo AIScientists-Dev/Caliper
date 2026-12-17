@@ -29,4 +29,4 @@ dev = ["pytest>=8.0"]
 include = ["caliper*"]
 
 [tool.setuptools.package-data]
-caliper = ["packs/**/*.yaml", "web/static/*"]
+caliper = ["packs/**/*.yaml", "web/static/*", "console/*.json", "console/static/*", "console/static/fonts/*"]

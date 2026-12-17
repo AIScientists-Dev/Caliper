@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en" data-preset="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caliper Console</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Plex Mono"; src: url(/fonts/plex-mono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(/fonts/plex-mono-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url(/fonts/plex-sans-var.woff2) format("woff2"); font-weight: 100 700; font-display: swap; }
+
+:root {
+  --bg: #ece9e0; --raise: #f4f2ec; --ink: #1c1a15; --ink-2: #47433a; --muted: #6a6558;
+  --rule: #d5d0c3; --rule-2: #c3bdae;
+  --accent: #2f8f57; --accent-ink: #1f6b3f; --accent-wash: #dbe7dc;
+  --amber: #b97a12; --amber-ink: #7d520a; --amber-wash: #f1e3c4;
+  --red: #b8322a; --red-ink: #8e231d; --red-wash: #f2d8d2;
+  --tick-pass: #b9b3a3;
+  --ask: #35597f; --ask-ink: #284866; --ask-wash: #dde4ea;
+  --shadow: 0 8px 28px rgba(40, 33, 20, .14), 0 1px 3px rgba(40, 33, 20, .10);
+  --mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plex Sans", -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --fs: 1;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #15140f; --raise: #1d1c16; --ink: #ece8dc; --ink-2: #c9c4b5; --muted: #9a9484;
+  --rule: #2c2a22; --rule-2: #3b382e;
+  --accent: #5bbf86; --accent-ink: #8fd8ab; --accent-wash: #1e2f24;
+  --amber: #e2a540; --amber-ink: #f0c47a; --amber-wash: #342a17;
+  --red: #ec6b5f; --red-ink: #f59a90; --red-wash: #3a1f1b;
+  --tick-pass: #4a473c;
+  --ask: #7fa6cf; --ask-ink: #a9c6e4; --ask-wash: #1b2633;
+  --shadow: 0 10px 32px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { font-size: calc(15px * var(--fs)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-wash); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+button { font: inherit; color: inherit; }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+.mono { font-family: var(--mono); }
+.label { font: 600 .72rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- top bar ---------- */
+header.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 20px;
+  height: 56px; padding: 0 28px; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 .95rem/1 var(--sans); white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; }
+.brand span.sub { font: 600 .72rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sources { display: flex; gap: 14px; align-items: center; }
+.src { display: flex; align-items: center; gap: 6px; font: .78rem/1 var(--mono); color: var(--ink-2); white-space: nowrap; }
+.src i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); }
+.src.off { color: var(--muted); } .src.off i { background: transparent; border: 1.5px solid var(--rule-2); }
+.spacer { flex: 1; }
+.cmd-trigger { display: flex; align-items: center; gap: 10px; height: 34px; min-width: 300px; padding: 0 10px 0 12px;
+  border: 1px solid var(--rule-2); border-radius: 8px; background: var(--raise); color: var(--muted);
+  font: .86rem/1 var(--sans); cursor: text; transition: border-color .18s ease; }
+.cmd-trigger:hover { border-color: var(--muted); }
+.cmd-trigger kbd, .kbd { margin-left: auto; font: 600 .7rem/1 var(--mono); padding: 3px 6px; border: 1px solid var(--rule-2);
+  border-radius: 4px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: none; padding: 0 10px; height: 28px; border-radius: 6px; cursor: pointer;
+  font: 600 .7rem/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+  transition: background .18s ease, color .18s ease; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.iconbtn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--rule-2);
+  border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; transition: border-color .18s ease, color .18s ease; }
+.iconbtn:hover { border-color: var(--muted); color: var(--ink); }
+.iconbtn[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent); }
+
+/* ---------- chips ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 28px 0; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 10px; border-radius: 13px;
+  background: var(--raise); border: 1px solid var(--rule-2); font: .8rem/1 var(--sans); color: var(--ink-2); }
+.chip button { border: 0; background: none; width: 20px; height: 20px; border-radius: 10px; cursor: pointer; color: var(--muted);
+  display: grid; place-items: center; }
+.chip button:hover { background: var(--rule); color: var(--ink); }
+.chip-undo { border: 0; background: none; cursor: pointer; font: 600 .7rem/1 var(--mono); letter-spacing: .07em;
+  text-transform: uppercase; color: var(--accent-ink); padding: 4px; }
+
+/* ---------- layout ---------- */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: calc(100vh - 56px); }
+.col-jobs { padding: 28px 36px 56px; min-width: 0; }
+.col-side { border-left: 1px solid var(--rule); padding: 28px 26px 48px; display: flex; flex-direction: column; gap: 34px; background: var(--raise); }
+.sec-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+.sec-head h2 { margin: 0; font: 600 1.02rem/1.2 var(--sans); letter-spacing: -.005em; }
+.sec-head .meta { font: .78rem/1 var(--mono); color: var(--muted); }
+.sec-head .right { margin-left: auto; }
+.linkbtn { border: 0; background: none; padding: 0; cursor: pointer; font: 500 .84rem/1 var(--sans); color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.linkbtn:hover { color: var(--ink); }
+
+/* ---------- the 5-second line ---------- */
+.status { margin: 0 0 30px; }
+.status h1 { margin: 0; font: 600 1.85rem/1.15 var(--sans); letter-spacing: -.02em; }
+.status h1 .n-red { color: var(--red-ink); }
+.status p { margin: 8px 0 0; font-size: 1rem; color: var(--ink-2); }
+
+/* ---------- groups and job cards ---------- */
+.group { margin-bottom: 34px; }
+.group > .sec-head h2 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 2px; }
+.jobs { border-top: 1px solid var(--rule); }
+.job { padding: 18px 0 20px; border-bottom: 1px solid var(--rule); }
+.job.fresh { animation: enter .25s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.job .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.verdict { display: inline-flex; align-items: center; gap: 7px; font: 600 .84rem/1 var(--sans); white-space: nowrap; }
+.verdict i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.v-on_track { color: var(--ink-2); } .v-on_track i { animation: breathe 2.4s ease-in-out infinite; }
+.v-fixing, .v-done_check { color: var(--amber-ink); }
+.v-needs_you, .v-redo { color: var(--red-ink); }
+.v-done_good { color: var(--accent-ink); }
+.v-stopped { color: var(--muted); }
+.v-asked { color: var(--ask-ink); }
+.asked-q.auto { border-left-color: var(--accent); background: var(--accent-wash); }
+.asked-q { margin: 10px 0 0; padding: 12px 14px; border-left: 3px solid var(--ask); background: var(--ask-wash);
+  border-radius: 0 6px 6px 0; font: 600 1.05rem/1.4 var(--sans); color: var(--ink); }
+.asked-q small { display: block; margin-top: 4px; font: 400 .84rem/1.4 var(--sans); color: var(--ink-2); }
+.why { margin: 10px 0 0; display: flex; gap: 7px; align-items: baseline; font-size: .84rem; line-height: 1.45; color: var(--muted); }
+.why svg { width: 13px; height: 13px; flex: none; align-self: center; }
+.job.ask .why { font-size: .92rem; color: var(--ink-2); }
+.answered { margin-top: 8px; font-size: .82rem; color: var(--muted); }
+.learned { border-top: 1px solid var(--rule); }
+.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: .86rem; }
+.lrow .g { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow .c { font: .8rem/1.3 var(--mono); color: var(--ink-2); white-space: nowrap; }
+.lrow .c b { font-weight: 600; color: var(--ink); }
+.lrow .bar2 { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.lrow .bar2 i { display: block; height: 100%; background: var(--amber); }
+.facts { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.facts > div { padding: 12px 0; } .facts > div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
+.facts .v { font: 600 1.6rem/1.05 var(--sans); letter-spacing: -.02em; margin-top: 6px; }
+.facts .v.ok { color: var(--accent-ink); } .facts .v.over { color: var(--red-ink); }
+.facts .n { font: .74rem/1.35 var(--mono); color: var(--muted); margin-top: 5px; }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.job .who { font: .76rem/1.2 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.job .when { margin-left: auto; font: .76rem/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.job .goal { margin: 8px 0 0; font: 600 1.14rem/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+.bar { display: flex; gap: 4px; margin-top: 14px; }
+.sg { flex: 1 1 0; min-width: 0; }
+.sg b { display: block; height: 6px; border-radius: 3px; background: var(--rule-2); }
+.sg span { display: block; margin-top: 7px; font: .76rem/1.3 var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg.done b { background: var(--accent); } .sg.done span { color: var(--ink-2); }
+.sg.working b { background: repeating-linear-gradient(90deg, var(--ink-2) 0 8px, var(--rule-2) 8px 12px); background-size: 24px 6px; animation: crawl 1.2s linear infinite; }
+.sg.working span { color: var(--ink); font-weight: 600; }
+.sg.working span::after { content: " · now"; font-weight: 400; color: var(--muted); }
+@keyframes crawl { to { background-position: 24px 0; } }
+.sg.fixing b { background: var(--amber); } .sg.fixing span { color: var(--amber-ink); font-weight: 600; }
+.sg.needs_you b { background: var(--red); } .sg.needs_you span { color: var(--red-ink); font-weight: 600; }
+.sg.skipped b { background: none; box-shadow: inset 0 0 0 1.5px var(--rule-2); }
+.reason { margin: 12px 0 0; font-size: .95rem; line-height: 1.45; color: var(--ink-2); }
+.reason.red { color: var(--red-ink); } .reason.amber { color: var(--amber-ink); }
+.reason .at { font-weight: 600; }
+.act { margin-top: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { height: 34px; padding: 0 15px; border-radius: 7px; border: 1px solid var(--rule-2); background: none; cursor: pointer;
+  font: 600 .86rem/1 var(--sans); color: var(--ink); transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.btn:hover { border-color: var(--ink-2); } .btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); } .btn.primary:hover { background: var(--ink-2); }
+.btn.bad:hover { border-color: var(--red); color: var(--red-ink); }
+.act .note { flex-basis: 100%; order: 9; font-size: .8rem; color: var(--muted); }
+.act .q { font: 600 .95rem/1.3 var(--sans); color: var(--ink); margin-right: 6px; }
+.btn.small { height: 28px; padding: 0 10px; font-size: .78rem; }
+.replied { margin-top: 10px; font-size: .84rem; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.replied q { color: var(--ink-2); font-style: normal; quotes: "“" "”"; }
+.replied .lab-right { color: var(--accent-ink); font-weight: 600; } .replied .lab-wrong { color: var(--red-ink); font-weight: 600; }
+.details { margin-top: 12px; display: none; border-left: 2px solid var(--rule); padding-left: 14px; }
+.job.open .details { display: block; }
+.details .st { padding: 6px 0; }
+.details .st .h { display: flex; gap: 8px; align-items: baseline; font: 600 .88rem/1.3 var(--sans); }
+.details .st .h small { font: .8rem/1.3 var(--sans); color: var(--ink-2); font-weight: 400; }
+.details .st .h i { width: 7px; height: 7px; border-radius: 2px; background: var(--rule-2); flex: none; align-self: center; }
+.details .st.done .h i { background: var(--accent); } .details .st.fixing .h i { background: var(--amber); }
+.details .st.needs_you .h i { background: var(--red); } .details .st.working .h i { background: var(--ink-2); }
+.details ol { margin: 4px 0 0 15px; padding: 0; list-style: none; }
+.details li { font: .76rem/1.55 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.details li.err { color: var(--red-ink); }
+.earlier-list { border-top: 1px solid var(--rule); }
+.erow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.erow:hover .g { color: var(--ink); }
+.erow i { width: 8px; height: 8px; border-radius: 50%; align-self: center; }
+.erow .g { font-size: .9rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.erow .m { font: .74rem/1 var(--mono); color: var(--muted); white-space: nowrap; }
+.empty { padding: 18px 0; color: var(--muted); font-size: .92rem; max-width: 56ch; }
+
+/* ---------- dial ---------- */
+.dial-q { font-size: .95rem; line-height: 1.5; color: var(--ink-2); margin: 0 0 14px; }
+.dial-q strong { color: var(--ink); }
+.stops { display: flex; gap: 4px; }
+.stops button { flex: 1; white-space: nowrap; padding: 0 2px; height: 32px; border: 1px solid var(--rule-2); background: none; border-radius: 6px; cursor: pointer;
+  font: 600 .78rem/1 var(--mono); color: var(--ink-2); transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.stops button:hover { border-color: var(--muted); }
+.stops button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ends { display: flex; justify-content: space-between; margin-top: 7px; font: .8rem/1 var(--sans); color: var(--muted); }
+.promise { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.promise > div { padding: 12px 0; } .promise > div + div { border-left: 1px solid var(--rule); padding-left: 16px; }
+.promise .v { font: 600 1.8rem/1.05 var(--sans); letter-spacing: -.02em; margin-top: 6px; }
+.promise .v.ok { color: var(--accent-ink); } .promise .v.over { color: var(--red-ink); }
+.promise .n { font: .74rem/1.35 var(--mono); color: var(--muted); margin-top: 5px; }
+.readout { margin-top: 14px; font-size: .9rem; line-height: 1.5; color: var(--ink-2); }
+.readout strong { color: var(--ink); font-weight: 600; }
+.calib { margin-top: 8px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.calib .pbar { height: 4px; background: var(--rule); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.calib .pbar i { display: block; height: 100%; background: var(--amber); border-radius: 2px; transition: width .3s ease-out; }
+.how { margin-top: 10px; }
+.how-text { display: none; margin-top: 8px; font-size: .84rem; line-height: 1.55; color: var(--ink-2); }
+.how-text.open { display: block; }
+.how-text p { margin: 0 0 8px; }
+.level { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 4px 10px 4px 4px; border-radius: 14px;
+  border: 1px solid var(--rule-2); font: .78rem/1 var(--sans); color: var(--ink-2); white-space: nowrap; }
+.level b { font: 600 .72rem/1 var(--mono); padding: 4px 7px; border-radius: 10px; background: var(--ink); color: var(--bg); }
+.spotset { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .82rem; color: var(--muted); }
+.mini { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 6px; padding: 1px; }
+.mini button { border: 0; background: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font: 600 .66rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mini button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* ---------- benchmarks ---------- */
+.bench { border-top: 1px solid var(--rule); }
+.brow { padding: 11px 0; border-bottom: 1px solid var(--rule); }
+.brow .t { display: flex; gap: 8px; align-items: baseline; font: 600 .88rem/1.3 var(--sans); }
+.brow .t .s { margin-left: auto; font: 600 .64rem/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.brow .t .s.ok { color: var(--accent-ink); }
+.brow p { margin: 4px 0 0; font-size: .82rem; line-height: 1.45; color: var(--ink-2); }
+.brow p.muted { color: var(--muted); }
+.brow a { color: var(--accent-ink); font: 600 .7rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+.brow a:hover { text-decoration: underline; }
+.counts { font: .78rem/1 var(--mono); color: var(--ink-2); white-space: nowrap; }
+.counts b { color: var(--red-ink); font-weight: 600; }
+
+/* ---------- command bar ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(20, 18, 12, .28); display: none; z-index: 50; }
+.scrim.open { display: block; }
+.palette { position: fixed; left: 50%; top: 14vh; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); z-index: 51;
+  background: var(--raise); border: 1px solid var(--rule-2); border-radius: 12px; box-shadow: var(--shadow); display: none; }
+.palette.open { display: block; animation: drop .18s ease-out; }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.palette .row { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--rule); }
+.palette input { flex: 1; height: 54px; border: 0; outline: 0; background: none; color: var(--ink); font: 1.05rem/1 var(--sans); }
+.palette input::placeholder { color: var(--muted); }
+.palette .sugg { padding: 8px 6px 10px; max-height: 300px; overflow: auto; }
+.palette .sugg button { display: flex; width: 100%; gap: 10px; align-items: center; border: 0; background: none; text-align: left;
+  padding: 9px 10px; border-radius: 7px; cursor: pointer; font: .9rem/1.3 var(--sans); color: var(--ink-2); }
+.palette .sugg button:hover, .palette .sugg button.hl { background: var(--bg); color: var(--ink); }
+.palette .sugg .cn { margin-left: auto; color: var(--muted); font-size: .84rem; }
+.palette .foot { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--rule);
+  font: .74rem/1.4 var(--mono); color: var(--muted); }
+.palette .msg { padding: 10px 16px 0; font-size: .86rem; color: var(--ink-2); min-height: 0; }
+.palette .msg:empty { display: none; }
+.mic { border: 0; background: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
+.mic:hover { color: var(--ink); background: var(--bg); }
+.mic.live { color: var(--red); }
+.voice-note { display: none; margin: 10px 14px 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); font-size: .82rem; color: var(--ink-2); }
+.voice-note.open { display: block; }
+.voice-note .act { margin-top: 8px; display: flex; gap: 8px; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 10px 16px; border-radius: 8px; font: .86rem/1.3 var(--sans); box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+  transition: opacity .2s ease; z-index: 60; }
+.toast.show { opacity: 1; }
+.mobile-demo { display: none; margin: 0; padding: 10px 16px 0; font: .78rem/1.3 var(--sans); color: var(--amber-ink); }
+.mobile-demo[hidden] { display: none !important; }
+.demo-flag { white-space: nowrap; font: 600 .66rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--amber-ink);
+  border: 1px solid var(--amber); border-radius: 4px; padding: 4px 6px; }
+
+/* ---------- presets ---------- */
+/* Focus: one line per job, needs-you first, dial below. */
+[data-preset="focus"] main { grid-template-columns: minmax(0, 780px); justify-content: center; }
+[data-preset="focus"] .col-side { border-left: 0; background: none; padding: 8px 36px 48px; }
+[data-preset="focus"] .col-side > section[aria-label="Benchmarks"] { display: none; }
+[data-preset="focus"] .job { padding: 11px 0; }
+[data-preset="focus"] .job .bar, [data-preset="focus"] .job .who, [data-preset="focus"] .job .details,
+[data-preset="focus"] .job .replied, [data-preset="focus"] .job [data-open] { display: none !important; }
+[data-preset="focus"] .job .top { display: none; }
+[data-preset="focus"] .job .line { display: flex !important; }
+[data-preset="focus"] .job .goal, [data-preset="focus"] .job .reason { display: none; }
+[data-preset="focus"] .job.ask .reason { display: block; margin: 4px 0 0 22px; font-size: .86rem; }
+[data-preset="focus"] .job.ask .act { margin-left: 22px; margin-top: 8px; }
+[data-preset="focus"] .job .asked-q { padding: 0; border: 0; background: none; font-size: 0; margin: 4px 0 0 22px; }
+[data-preset="focus"] .job .asked-q small { font-size: .84rem; margin: 0; }
+[data-preset="focus"] .job .act { margin-left: 22px; }
+[data-preset="focus"] .job .why { margin-left: 22px; margin-top: 4px; }
+.line { display: none; gap: 12px; align-items: baseline; min-width: 0; }
+.line i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; align-self: center; }
+.line .g { font: 600 .98rem/1.35 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.line .vt { margin-left: auto; font: 600 .84rem/1 var(--sans); white-space: nowrap; }
+.line .m { font: .74rem/1 var(--mono); color: var(--muted); white-space: nowrap; }
+
+/* Wall: big type for a second screen; no buttons, no history. */
+html[data-preset="wall"] { font-size: calc(15px * var(--fs) * 1.3); }
+[data-preset="wall"] .cmd-trigger, [data-preset="wall"] .iconbtn:not(#themeBtn), [data-preset="wall"] .chips,
+[data-preset="wall"] .group-earlier, [data-preset="wall"] .act, [data-preset="wall"] .details, [data-preset="wall"] .replied,
+[data-preset="wall"] .how, [data-preset="wall"] .stops, [data-preset="wall"] .ends, [data-preset="wall"] .spotset,
+[data-preset="wall"] .col-side > section[aria-label="Benchmarks"] { display: none !important; }
+[data-preset="wall"] main { grid-template-columns: minmax(0, 1fr) 380px; }
+[data-preset="wall"] .sg b { height: 10px; border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 1560px) { .cmd-trigger { min-width: 0; width: 230px; } }
+@media (max-width: 1320px) { .counts { display: none; } }
+@media (max-width: 1100px) {
+  main { grid-template-columns: minmax(0, 1fr) 330px; }
+  .cmd-trigger { min-width: 0; width: 220px; }
+  .sources { display: none; }
+}
+@media (max-width: 760px) {
+  header.top { padding: 0 14px; gap: 10px; }
+  .brand span.sub, .brand .word, #demoFlag, .cmd-trigger span.t, .cmd-trigger kbd, .counts { display: none; }
+  .mobile-demo { display: block !important; }
+  .cmd-trigger { width: 34px; min-width: 34px; padding: 0; justify-content: center; }
+  .seg { display: none; }
+  [data-preset="focus"] .job.ask .reason, [data-preset="focus"] .job.ask .act { margin-left: 0; }
+  .act .q { flex-basis: 100%; margin-bottom: 4px; }
+  .stops button { font-size: .7rem; }
+  .line .m { display: none; }
+  .line .g { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  main, [data-preset="wall"] main, [data-preset="focus"] main { display: flex; flex-direction: column; }
+  .col-jobs { padding: 20px 16px 28px; }
+  .col-side, [data-preset="focus"] .col-side { border-left: 0; border-top: 1px solid var(--rule); padding: 22px 16px 40px; }
+  .status h1 { font-size: 1.45rem; }
+  .sg span { display: none; }
+  .job .goal { font-size: 1.04rem; }
+  .chips { padding: 10px 16px 0; }
+  #notifyBtn { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 105 80" aria-hidden="true" style="width:30px;height:23px"><g fill="currentColor"><path d="M20.5751 29.3744C26.4732 29.3744 31.2546 24.5896 31.2546 18.6872C31.2546 12.7848 26.4732 8 20.5751 8C14.6769 8 9.89551 12.7848 9.89551 18.6872C9.89551 24.5896 14.6769 29.3744 20.5751 29.3744Z"/><path d="M41.8207 50.6356C47.7188 50.6356 52.5002 45.8508 52.5002 39.9484C52.5002 34.046 47.7188 29.2612 41.8207 29.2612C35.9225 29.2612 31.1411 34.046 31.1411 39.9484C31.1411 45.8508 35.9225 50.6356 41.8207 50.6356Z"/><path d="M20.5751 71.9999C26.4732 71.9999 31.2546 67.2151 31.2546 61.3127C31.2546 55.4103 26.4732 50.6255 20.5751 50.6255C14.6769 50.6255 9.89551 55.4103 9.89551 61.3127C9.89551 67.2151 14.6769 71.9999 20.5751 71.9999Z"/><path d="M73.8586 39.9517V50.6389H84.5382C78.6304 50.6389 73.8586 45.8637 73.8586 39.9517Z"/><path d="M84.4244 50.6255H73.7449V61.3127C73.7449 55.4006 78.5166 50.6255 84.4244 50.6255Z"/><path d="M84.4246 50.6389H95.1041V39.9517C95.1041 45.8637 90.3324 50.6389 84.4246 50.6389Z"/><path d="M84.425 50.6255C90.3329 50.6255 95.1046 55.4006 95.1046 61.3127V50.6255H84.425Z"/><path d="M31.2539 18.6885V29.3757H41.9335C36.0256 29.3757 31.2539 24.6005 31.2539 18.6885Z"/><path d="M20.5747 29.2556H31.2543V18.5684C31.2543 24.4804 26.4826 29.2556 20.5747 29.2556Z"/><path d="M41.8202 29.2612H31.1406V39.9484C31.1406 34.0364 35.9123 29.2612 41.8202 29.2612Z"/><path d="M20.5747 29.2612C26.4826 29.2612 31.2543 34.0364 31.2543 39.9484V29.2612H20.5747Z"/><path d="M63.1796 29.3744C69.0777 29.3744 73.8591 24.5896 73.8591 18.6872C73.8591 12.7848 69.0777 8 63.1796 8C57.2814 8 52.5 12.7848 52.5 18.6872C52.5 24.5896 57.2814 29.3744 63.1796 29.3744Z"/><path d="M84.4244 50.6356C90.3226 50.6356 95.104 45.8508 95.104 39.9484C95.104 34.046 90.3226 29.2612 84.4244 29.2612C78.5263 29.2612 73.7449 34.046 73.7449 39.9484C73.7449 45.8508 78.5263 50.6356 84.4244 50.6356Z"/><path d="M84.4244 71.9999C90.3226 71.9999 95.104 67.2151 95.104 61.3127C95.104 55.4103 90.3226 50.6255 84.4244 50.6255C78.5263 50.6255 73.7449 55.4103 73.7449 61.3127C73.7449 67.2151 78.5263 71.9999 84.4244 71.9999Z"/><path d="M73.8589 18.6885V29.3757H84.5384C78.6306 29.3757 73.8589 24.6005 73.8589 18.6885Z"/><path d="M63.1797 29.2556H73.8593V18.5684C73.8593 24.4804 69.0875 29.2556 63.1797 29.2556Z"/><path d="M84.4247 29.2612H73.7451V39.9484C73.7451 34.0364 78.5168 29.2612 84.4247 29.2612Z"/><path d="M63.1797 29.2612C69.0875 29.2612 73.8593 34.0364 73.8593 39.9484V29.2612H63.1797Z"/></g></svg>
+    <span class="word">Caliper</span>
+  </div>
+  <div class="sources" id="sources"></div>
+  <span id="demoFlag"></span>
+  <div class="spacer"></div>
+  <span class="counts" id="counts"></span>
+  <button class="cmd-trigger" id="cmdOpen" aria-label="Change the view by typing">
+    <svg class="i" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+    <span class="t">Type to change the view</span><kbd>/</kbd>
+  </button>
+  <div class="seg" role="group" aria-label="Layout">
+    <button data-preset="default">Default</button><button data-preset="focus">Focus</button><button data-preset="wall">Wall</button>
+  </div>
+  <button class="iconbtn" id="notifyBtn" aria-label="Browser notifications" title="Notify me about new items to review">
+    <svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0"/></svg>
+  </button>
+  <button class="iconbtn" id="themeBtn" aria-label="Light or dark" title="Light / dark">
+    <svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></svg>
+  </button>
+</header>
+<div class="chips" id="chips"></div>
+<p class="mobile-demo" id="mobileDemo" hidden></p>
+
+<main>
+  <section class="col-jobs" aria-label="Jobs">
+    <div class="status" id="status"></div>
+    <div id="groups"></div>
+  </section>
+
+  <aside class="col-side">
+    <section aria-label="Trust dial">
+      <div class="sec-head"><h2>How often to bring you in</h2><span class="level" id="dialLevel"></span></div>
+      <p class="dial-q" id="dialSay"></p>
+      <div class="stops" id="stops" role="group" aria-label="Share of jobs that may bring you in"></div>
+      <div class="ends"><span>Ask me more</span><span>Ask me less</span></div>
+      <div class="facts" id="facts"></div>
+      <div class="calib" id="calib"></div>
+      <div class="how"><button class="linkbtn" id="howBtn">How this works</button></div>
+      <div class="how-text" id="howText"><div id="howBody"></div></div>
+    </section>
+    <section aria-label="What Caliper has learned" id="learnedSec">
+      <div class="sec-head"><h2>Jobs it ran on its own</h2><span class="meta" id="learnedMeta"></span></div>
+      <div class="learned" id="learned"></div>
+    </section>
+    <section aria-label="Lessons" id="lessonsSec" hidden>
+      <div class="sec-head"><h2>Lessons from your corrections</h2></div>
+      <div class="learned" id="lessons"></div>
+    </section>
+    <section aria-label="Benchmarks">
+      <div class="sec-head"><h2><button class="linkbtn" id="benchBtn" style="font:600 1.02rem/1.2 var(--sans);color:var(--ink);text-decoration:none">Tested on ▸</button></h2></div>
+      <div class="bench" id="bench" hidden></div>
+    </section>
+  </aside>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="palette" id="palette" role="dialog" aria-label="Change the view">
+  <div class="row">
+    <svg class="i" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+    <input id="cmdInput" autocomplete="off" spellcheck="false" placeholder="Say what you want to see. English or 中文.">
+    <button class="mic" id="micBtn" aria-label="Speak instead (off by default)" title="Speak instead">
+      <svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>
+    </button>
+  </div>
+  <div class="voice-note" id="voiceNote">
+    Voice uses your browser's speech recognition. In Chrome and Edge the audio is sent to the browser maker's servers to be
+    transcribed; nothing else from the console goes with it. Typing never leaves this machine.
+    <div class="act"><button class="btn primary" id="voiceOn">Turn voice on</button><button class="btn" id="voiceCancel">Keep typing</button></div>
+  </div>
+  <div class="msg" id="cmdMsg"></div>
+  <div class="sugg" id="sugg"></div>
+  <div class="foot"><span><span class="kbd">↵</span> apply</span><span><span class="kbd">esc</span> close</span><span style="margin-left:auto">Changes only how this screen looks.</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const NAMES = { "claude-code": "Claude Code", codex: "Codex", muse: "Personal agents" };
+const DEFAULT_UI = { preset: "default", theme: "auto", font_scale: 1, agents: [], status: "all", kinds: [], group_by: "session", window_hours: 2, notify: false, spot_checks: "auto" };
+let shownQ = new Set(), S = null, UI = { ...DEFAULT_UI }, undoStack = [], seen = new Set(), firstLoad = true, busy = new Set();
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function ago(ts) {
+  const d = Math.max(0, (S ? S.now : Date.now() / 1000) - ts);
+  if (d < 60) return Math.round(d) + "s ago";
+  if (d < 3600) return Math.round(d / 60) + "m ago";
+  return (d / 3600).toFixed(1) + "h ago";
+}
+const pct = (x, d = 0) => (x * 100).toFixed(d) + "%";
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return r.json();
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 2200); }
+
+/* ---------------- UI settings ---------------- */
+const NARROW = matchMedia("(max-width: 760px)");
+function applyUI() {
+  const root = document.documentElement;
+  root.dataset.preset = NARROW.matches ? "focus" : UI.preset;
+  const dark = UI.theme === "dark" || (UI.theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  root.dataset.theme = dark ? "dark" : "light";
+  root.style.setProperty("--fs", UI.font_scale);
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === UI.preset)));
+  $("#notifyBtn").setAttribute("aria-pressed", String(!!UI.notify));
+  renderChips();
+}
+async function setUI(patch, remember = true) {
+  if (remember) undoStack.push({ ...UI });
+  UI = { ...UI, ...patch };
+  applyUI(); render();
+  try { UI = { ...UI, ...(await api("/api/ui", patch)) }; } catch (e) { toast("Could not save the view: " + e.message); }
+}
+function chipText(k, v) {
+  if (k === "agents") return "Showing: " + v.map((a) => NAMES[a] || a).join(", ") + " only";
+  if (k === "kinds") return "Kinds: " + v.join(", ");
+  if (k === "status") return v === "red" ? "Only always-ask steps" : "Hiding passed steps";
+  if (k === "group_by") return "Grouped by " + v;
+  if (k === "window_hours") return v >= 1 ? `Last ${v} h` : `Last ${Math.round(v * 60)} min`;
+  if (k === "font_scale") return `Text ${Math.round(v * 100)}%`;
+  if (k === "theme") return "Theme: " + v;
+  return null;
+}
+function renderChips() {
+  const el = $("#chips"); const parts = [];
+  for (const k of ["agents", "kinds", "status", "group_by", "window_hours", "font_scale"]) {
+    const v = UI[k], d = DEFAULT_UI[k];
+    if (JSON.stringify(v) === JSON.stringify(d)) continue;
+    const t = chipText(k, v); if (!t) continue;
+    parts.push(`<span class="chip">${esc(t)}<button data-reset="${k}" aria-label="Remove: ${esc(t)}"><svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>`);
+  }
+  if (parts.length && undoStack.length) parts.push(`<button class="chip-undo" id="undoBtn">Undo</button>`);
+  el.innerHTML = parts.join("");
+}
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-reset]");
+  if (b) return setUI({ [b.dataset.reset]: DEFAULT_UI[b.dataset.reset] });
+  if (e.target.id === "undoBtn" && undoStack.length) { const prev = undoStack.pop(); setUI(prev, false); }
+});
+
+/* ---------------- jobs ---------------- */
+const VERDICT = {
+  on_track: "Working", fixing: "Fixing a problem", needs_you: "Check this", done_good: "Done, looks good",
+  done_check: "Done, take a look", redo: "You said not right", stopped: "You stopped it", asked: "Waiting for your answer",
+};
+const COLOR = { on_track: "var(--ink-2)", fixing: "var(--amber)", needs_you: "var(--red)", done_good: "var(--accent)",
+  done_check: "var(--amber)", redo: "var(--red)", stopped: "var(--muted)", asked: "var(--ask)" };
+let openJobs = new Set(), showEarlier = false, shownJobs = new Set();
+
+function visibleJob(j) {
+  if (UI.agents.length && !UI.agents.includes(j.agent)) return false;
+  if (UI.status === "attention" && !["ask", "waiting"].includes(j.decision) && j.verdict !== "fixing") return false;
+  if (UI.status === "red" && j.decision !== "ask") return false;
+  return true;
+}
+function reasonHTML(j) {
+  const st = j.focus >= 0 ? j.stages[j.focus] : null;
+  const cls = ["needs_you", "redo"].includes(j.verdict) ? "red" : (["fixing", "done_check"].includes(j.verdict) ? "amber" : "");
+  const at = st ? `<span class="at">${esc(st.title)}:</span> ` : "";
+  return `<p class="reason ${cls}">${at}${esc(j.reason)}</p>`;
+}
+function stagesBar(j) {
+  return `<div class="bar" aria-label="Stages">${j.stages.map((s) =>
+    `<div class="sg ${s.status}" title="${esc(s.title)}: ${esc(s.reason)}"><b></b><span>${esc(s.title)}</span></div>`).join("")}</div>`;
+}
+function detailsHTML(j) {
+  return `<div class="details">${(j.detail_stages || j.stages).map((s) => `<div class="st ${s.status}">
+      <div class="h"><i></i>${esc(s.title)} <small>${esc(s.reason)}</small></div>
+      ${(s.events || []).length ? `<ol>${s.events.map((e) => `<li class="${e.is_error ? "err" : ""}" title="${esc(e.summary)}">${esc(e.summary)}${e.is_error ? "  · failed" : ""}</li>`).join("")}</ol>` : ""}
+    </div>`).join("")}</div>`;
+}
+function repliedHTML(j) {
+  if (!j.label_source) return "";
+  const good = j.label === "right";
+  const what = `<span class="${good ? "lab-right" : "lab-wrong"}">${good ? "counted as good" : "counted as not right"}</span>`.replace(/^(<span[^>]*>)c/, j.verdict === "redo" ? "$1C" : "$1c");
+  const src = j.label_source === "clicked" ? "You answered:" :
+    (j.verdict === "redo" ? "" : j.evidence ? `You replied <q>${esc(j.evidence)}</q>` : `${esc(j.label_why[0].toUpperCase() + j.label_why.slice(1))}:`);
+  return `<div class="replied">${src} ${what} <button class="linkbtn" data-flip="${good ? 0 : 1}">Change</button></div>`;
+}
+function jobHTML(j) {
+  const ask = j.decision === "ask", waiting = j.decision === "waiting";
+  const fresh = !shownJobs.has(j.id); shownJobs.add(j.id);
+  const app = NAMES[j.agent] || j.agent;
+  return `<article class="job ${ask || waiting ? "ask" : ""} ${openJobs.has(j.id) ? "open" : ""} ${fresh && !firstLoad ? "fresh" : ""}" data-id="${j.id}">
+    <div class="top">${ask || waiting ? "" : `<span class="verdict v-${j.verdict}"><i></i>${VERDICT[j.verdict]}</span>`}
+      <span class="who">${esc(app)} · ${esc(j.project)}</span><span class="when">${j.running ? "active " : (waiting ? "asked " : "finished ")}${ago(j.last)}</span></div>
+    <div class="line" style="color:${COLOR[j.verdict]}"><i></i><span class="g">${esc(waiting ? j.asked : j.goal)}</span><span class="m">${esc(j.project)}</span><span class="vt">${VERDICT[j.verdict]}</span></div>
+    <p class="goal">${esc(j.goal)}</p>
+    ${waiting ? `<p class="asked-q ${j.auto && j.auto.would ? "auto" : ""}">“${esc(j.asked)}”<small>${j.auto && j.auto.would ? `Would auto-answer: “go ahead with your recommendation”. Hands-free mode is off, so it still waits for you in ${esc(app)}.` : `It stopped and is waiting for you. Answer it in ${esc(app)}; this is a question, not a problem.${j.auto && j.auto.why ? ` Caliper would not answer this for you: ${esc(j.auto.why)}.` : ""}`}</small></p>
+      <div class="act"><span class="q" style="font-weight:400;color:var(--ink-2)">Could Caliper have answered this for you with “go ahead”?</span>
+      ${j.auto_label == null ? `<button class="btn small" data-auto="1">Yes, auto-answer next time</button><button class="btn small" data-auto="0">No, I want to decide</button>` : `<span class="note" style="flex-basis:auto;order:0">You said: ${j.auto_label ? "yes, auto-answer" : "you want to decide"}.</span>`}</div>` : stagesBar(j)}
+    ${waiting || whySaysReason(j) ? "" : reasonHTML(j)}
+    ${j.answered && j.answered.length ? `<p class="answered">You already answered: ${j.answered.map((q) => `<q>${esc(q)}</q>`).join(", ")}</p>` : ""}
+    ${repliedHTML(j)}
+    ${showWhy(j) ? `<p class="why">${INFO}<span>${esc(j.why)}</span></p>` : ""}
+    <div class="act">
+      ${ask ? `<span class="q">${esc(j.question)}</span><button class="btn primary" data-job="1">Yes, it's fine</button><button class="btn bad" data-job="0" title="Records your answer so it asks you sooner next time. Caliper never undoes anything itself.">No, not right</button>` : ""}
+      ${waiting ? "" : `<button class="linkbtn" data-open style="margin-left:${ask ? "8px" : "0"}">${openJobs.has(j.id) ? "Hide steps" : "Show steps"}</button>`}
+    </div>
+    ${detailsHTML(j)}
+  </article>`;
+}
+function showWhy(j) {
+  // One plain line on why it is (not) asking; skipped where the card already says it.
+  return !!j.why && !["waiting", "answered", "watch"].includes(j.decision);
+}
+const whySaysReason = (j) => showWhy(j) && j.reason && j.why.toLowerCase().includes(j.reason.toLowerCase());
+function earlierRow(j) {
+  return `<div class="erow" data-id="${j.id}" data-expand><i style="background:${COLOR[j.verdict]}"></i>
+    <span class="g">${esc(j.goal)}</span><span class="m">${esc(NAMES[j.agent] || j.agent)} · ${esc(j.project)}</span><span class="m">${ago(j.last)}</span></div>`;
+}
+const INFO = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function renderStatus(J) {
+  const w = J.waiting.filter(visibleJob).length, n = J.check.filter(visibleJob).length,
+    r = J.running.filter(visibleJob).length, u = J.unread.filter(visibleJob).length;
+  const fixing = J.running.filter((j) => j.verdict === "fixing").length;
+  const parts = [];
+  if (w) parts.push(`<span style="color:var(--ask-ink)">${w === 1 ? "One agent is waiting for your answer." : w + " agents are waiting for your answer."}</span>`);
+  if (n) parts.push(`<span class="n-red">${n === 1 ? "One job to check." : n + " jobs to check."}</span>`);
+  const head = parts.length ? parts.join(" ") : (r ? "Nothing needs you right now." : "All quiet. Nothing needs you.");
+  const bits = [];
+  if (r) bits.push(`${plural(r, "job", "jobs")} running${fixing ? ` (${fixing} fixing a problem on ${fixing === 1 ? "its" : "their"} own)` : ""}`);
+  if (u) bits.push(`${u} finished since you last looked`);
+  $("#status").innerHTML = `<h1>${head}</h1><p>${bits.length ? bits.join(", ") + "." : "No agent activity in the last 12 hours."}</p>`;
+  $("#counts").innerHTML = `${w ? `<b style="color:var(--ask-ink)">${w} waiting</b> · ` : ""}${n ? `<b>${n} to check</b> · ` : ""}${r} running · ${u} new`;
+}
+function group(key, title, dot, jobs, extra = "", sub = "") {
+  if (!jobs.length) return "";
+  return `<section class="group group-${key}"><div class="sec-head"><h2><span class="dot" style="background:${dot}"></span>${title}</h2><span class="meta num">${jobs.length}</span><span class="right">${extra}</span></div>
+    ${sub ? `<p class="empty" style="padding:0 0 10px;font-size:.86rem">${sub}</p>` : ""}
+    <div class="jobs">${jobs.map(jobHTML).join("")}</div></section>`;
+}
+function renderJobs() {
+  const J = S.jobs; renderStatus(J);
+  const wait = J.waiting.filter(visibleJob), check = J.check.filter(visibleJob), run = J.running.filter(visibleJob),
+    unread = J.unread.filter(visibleJob), earlier = J.earlier.filter(visibleJob);
+  let html = group("waiting", "Waiting for your answer", "var(--ask)", wait, "", "The agent stopped and asked you something. Nothing is wrong; it needs your reply to go on.") +
+    group("check", "Check this", "var(--red)", check, "", "Caliper thinks these may be wrong. Each says why.") +
+    group("running", "Running", "var(--ink-2)", run) +
+    group("unread", "Finished since you last looked", "var(--accent)", unread, `<button class="linkbtn" id="readAll">Mark all read</button>`);
+  if (earlier.length) {
+    html += `<section class="group group-earlier"><div class="sec-head"><h2><button class="linkbtn" id="earlierBtn" style="font:600 1.02rem/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)">Earlier ${showEarlier ? "▾" : "▸"}</button></h2><span class="meta num">${earlier.length}</span></div>
+      ${showEarlier ? `<div class="earlier-list">${earlier.map((j) => openJobs.has(j.id) ? `<div class="jobs">${jobHTML(j)}</div>` : earlierRow(j)).join("")}</div>` : ""}</section>`;
+  }
+  if (!wait.length && !check.length && !run.length && !unread.length && !earlier.length) {
+    html = `<p class="empty">No jobs in view. Start Claude Code or Codex and give it a task; it shows up here within a couple of seconds, split into its main stages. Nothing is uploaded: the console only reads the transcripts on this computer.</p>`;
+  }
+  $("#groups").innerHTML = html;
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  if (!S) return;
+  renderSources(); renderJobs(); renderDial();
+}
+function renderSources() {
+  $("#sources").innerHTML = S.connectors.filter((c) => c.available).map((c) =>
+    `<span class="src ${c.available ? "" : "off"}" title="${c.agent === "muse" ? "Waiting for an interface" : (c.available ? "Reading local transcripts" : "Not found on this machine")}"><i></i>${esc(NAMES[c.agent] || c.agent)}${c.agent === "muse" ? " · soon" : ""}</span>`).join("");
+  $("#demoFlag").innerHTML = S.demo ? `<span class="demo-flag">Demo data</span>` : "";
+  $("#mobileDemo").hidden = !S.demo; $("#mobileDemo").textContent = S.demo ? "Demo data: invented jobs, not yours." : "";
+}
+let howOpen = false, showAllGroups = false;
+const fmt = (n) => Number(n || 0).toLocaleString("en-US");
+const oneInText = (b) => b >= 1 ? "every job" : `1 in ${Math.round(1 / b)}`;
+const pc = (x) => x == null ? "—" : (x < 0.1 ? (100 * x).toFixed(1) : Math.round(100 * x)) + "%";
+function renderDial() {
+  const P = S.jobs.promise, b = P.budget, same = Math.abs((P.measured_budget ?? -1) - b) < 1e-9;
+  $("#stops").innerHTML = P.stops.slice().reverse().map((v) => `<button data-budget="${v}" aria-pressed="${Math.abs(v - b) < 1e-9}" title="Bring me in on about ${oneInText(v)} jobs">${v >= 1 ? "Every job" : oneInText(v)}</button>`).join("");
+  $("#dialSay").innerHTML = b >= 1 ? `Bring me in on <strong>every job</strong>.` :
+    `Bring me in on about <strong>${oneInText(b)}</strong> jobs. That counts every time the agent asks you, every time you step in, and every job Caliper flags. The rest run on their own.`;
+  $("#dialLevel").innerHTML = P.level ? `<b>${P.level.level}</b>${esc(P.level.label)}` : "";
+  $("#dialLevel").title = P.level ? P.level.text : "";
+  const W = P.week, A = P.all;
+  let facts = "";
+  let breakdown = "";
+  if (W && W.jobs && same) {
+    const k = W.kinds, parts = [];
+    if (k.asked) parts.push(`${k.asked} times it asked you`);
+    if (k.stepped) parts.push(`${k.stepped} times you stepped in`);
+    if (k.rule) parts.push(`${k.rule} by a safety rule`);
+    if (k.flagged) parts.push(`${k.flagged} times Caliper flagged`);
+    facts = `<div><div class="label">Last 7 days</div><div class="v num">${fmt(W.involved)} of ${fmt(W.jobs)}</div>` +
+      `<div class="n">jobs brought you in</div></div>` +
+      `<div><div class="label">Ran on its own</div><div class="v num">${fmt(W.alone)}</div>` +
+      `<div class="n">${fmt(W.alone_wrong)} later found wrong</div></div>`;
+    breakdown = `<p>Last 7 days in detail: ${fmt(W.involved)} of ${fmt(W.jobs)} jobs brought you in (${pc(W.rate)})${parts.length ? ": " + parts.join(", ") : ""}. ` +
+      `Of the ${fmt(W.alone)} it ran on its own, ${fmt(W.alone_labelled)} got a reply from you and ${fmt(W.alone_wrong)} of those turned out wrong` +
+      (W.alone_labelled ? ` (${pc(W.alone_error)}; with this few jobs the true rate is likely between ${pc(W.alone_lo)} and ${pc(W.alone_hi)})` : "") + `.</p>`;
+  }
+  $("#facts").innerHTML = facts;
+  const h = P.history || {};
+  let cal = "";
+  if (W && W.jobs && same && W.rule_only_rate > b) cal += `<div style="color:var(--red-ink)">${fmt(W.kinds.rule)} jobs needed you by a safety rule this week, above your ${oneInText(b)}. Flagging less cannot fix that.</div>`;
+  else if (W && W.jobs && same && W.rate > b * 1.3 && !W.kinds.flagged) cal += `<div style="color:var(--amber-ink)">Questions from the agents and your own interruptions alone went over ${oneInText(b)} this week, so Caliper flagged nothing extra.</div>`;
+  if (!same && P.labelled !== 0 && P.jobs_read) cal += `<div>Re-measuring for this setting…</div>`;
+  if (h.running && h.total) cal += `<div>Reading your past sessions: ${fmt(h.done)} of ${fmt(h.total)} files.</div><div class="pbar"><i style="width:${Math.round(100 * h.done / h.total)}%"></i></div>`;
+  else if (h.running) cal += "<div>Reading your past sessions…</div>";
+  const asks = P.ask_labels ? ` and ${fmt(P.ask_labels)} answers about auto-answering` : "";
+  if (P.learning) {
+    const w = Math.min(100, Math.round(100 * P.learned_from / P.min_labels));
+    cal += `<div>Still learning: ${P.learned_from} of ${P.min_labels} replies so far${asks}. Until then it ranks jobs by simple warning signs.</div>${h.running ? "" : `<div class="pbar"><i style="width:${w}%"></i></div>`}`;
+  } else {
+    cal += `<div>Learned from ${fmt(P.learned_from)} past jobs (from your replies${P.from_clicks ? `, ${fmt(P.from_clicks)} clicks` : ""}${asks}${P.days ? `; last ${Math.round(P.days)} days` : ""}). Each job was judged only by what came before it.</div>`;
+  }
+  $("#calib").innerHTML = cal;
+  $("#howBody").innerHTML =
+    `<p>The dial is how often you want to be pulled in. Three things pull you in, and all count: the agent stops and asks you something, you step in yourself (stop it, or write while it works), or Caliper flags a finished job for checking. Questions and your interruptions happen anyway, so they use the budget first; Caliper flags only with what is left.</p>` +
+    `<p>Some jobs always come to you, whatever the dial: overwriting GitHub, deleting folders, publishing, deleting cloud resources, running installers from the internet. They count too. If they alone go over your setting, it says so.</p>` +
+    `<p>To pick what to flag, a small model estimates how likely each job is to be wrong from what it looked like: which agent, what kind of work, how many stages and files, failures and whether they were fixed, how long it took, and the project. It flags the riskiest recent jobs. If you get pulled in more than your setting (say, a week of many questions), it flags less; if less, it flags more. Over time the share of jobs that pull you in settles at your setting, even as your work changes.</p>` +
+    `<p>The price is shown, not hidden: of the jobs it ran on its own, how many you later called wrong, with a range because the counts are small. You never need to click. Your next message counts: moving on or thanks means fine; “no”, “wrong”, “不对”, “重做” or stopping the agent means not right.${P.judge ? " A local model reads the replies the rules cannot." : ""} The console uses no cloud tokens.</p>` +
+    `<p>Coming: hands-free mode. When an agent asks something low-risk, Caliper would answer “go ahead with your recommended option” for you. It is off; the buttons under each question teach it which questions you are happy to hand over.</p>`;
+  $("#howBody").insertAdjacentHTML("afterbegin", breakdown);
+  $("#howText").classList.toggle("open", howOpen);
+  $("#howBtn").textContent = howOpen ? "Hide" : "How this works";
+  const LS = P.lessons || [];
+  $("#lessonsSec").hidden = !LS.length && !P.lessons_raw;
+  const ST = { kept: "kept", testing: "testing", retired: "retired" };
+  $("#lessons").innerHTML = LS.map((l) => `<div class="lrow"><span class="g" title="${esc(l.rule)}">${esc(l.rule)}</span>` +
+    `<span class="c">${l.check ? `fired ${fmt(l.fired)} · caught <b>${fmt(l.caught)}</b>` : "no check yet"} · ${ST[l.status] || l.status}</span></div>`).join("") +
+    `<p class="calib">${P.lessons_raw ? `${fmt(P.lessons_raw)} more corrections are kept as notes; a local model would turn them into checks. ` : ""}A lesson only changes what you see after it has caught real problems in testing.</p>`;
+  const G = (P.groups || []);
+  $("#learnedSec").hidden = !G.length;
+  $("#learnedMeta").textContent = G.length ? "later found wrong" : "";
+  const Gs = showAllGroups ? G : G.slice().sort((x, y) => y.wrong / y.n - x.wrong / x.n).slice(0, 3);
+  $("#learned").innerHTML = Gs.map((g) => `<div class="lrow"><span class="g">${esc(NAMES[g.agent] || g.agent)} · ${esc(g.task_words)}</span>` +
+    `<span class="c"><b>${fmt(g.wrong)}</b> of ${fmt(g.n)}</span><span class="bar2"><i style="width:${Math.min(100, Math.round(400 * g.wrong / g.n))}%"></i></span></div>`).join("") +
+    (G.length ? `<p class="calib">${(() => { const n = G.reduce((a, g) => a + g.n, 0), w = G.reduce((a, g) => a + g.wrong, 0); return `All kinds together: <strong>${fmt(w)} of ${fmt(n)}</strong> (${pc(w / n)}). `; })()}${showAllGroups ? "" : "Above, the kinds that went wrong most often. "}From your replies, last ${Math.round(P.days || 60)} days. ${G.length > 3 ? `<button class="linkbtn" id="allGroups">${showAllGroups ? "Show fewer" : `See all ${G.length}`}</button>` : ""}</p>` : "");
+}
+async function loadBench() {
+  try {
+    const rows = await api("/api/bench");
+    $("#bench").innerHTML = rows.map((r) => {
+      if (r.status === "measured") {
+        return `<div class="brow"><div class="t">${esc(r.label)}<span class="s ok">Measured</span></div>
+          <p>Promise held at ${r.held} of ${r.settings} settings on ${r.items} designs. At 5%, ${pct(r.pass_at_5)} passed without a human.</p>
+          <p class="muted">${esc(r.date)} · <a href="${r.report}" target="_blank" rel="noopener">Report</a></p></div>`;
+      }
+      return `<div class="brow"><div class="t">${esc(r.label)}<span class="s">${r.status === "planned" ? "Coming" : "Not run"}</span></div><p class="muted">${esc(r.note)}</p></div>`;
+    }).join("");
+  } catch (e) { $("#bench").innerHTML = ""; }
+}
+
+/* ---------------- notifications ---------------- */
+function notifyNew() {
+  const all = S.jobs.waiting.concat(S.jobs.check);
+  const fresh = all.filter((j) => !seen.has(j.id));
+  all.forEach((j) => seen.add(j.id));
+  if (firstLoad) { firstLoad = false; return; }
+  if (!UI.notify || !fresh.length || !("Notification" in window) || Notification.permission !== "granted") return;
+  const top = fresh[0];
+  new Notification(top.decision === "waiting" ? `${NAMES[top.agent] || top.agent} is waiting for your answer` : (fresh.length > 1 ? `${fresh.length} jobs to check` : "A job to check"),
+    { body: `${top.project}: ${top.decision === "waiting" ? top.asked : top.why}`, tag: "caliper-console", silent: false });
+}
+
+/* ---------------- polling ---------------- */
+async function refresh() {
+  try {
+    const st = await api(`/api/state?hours=${UI.window_hours}`);
+    if (firstLoad) { UI = { ...DEFAULT_UI, ...st.ui }; applyUI(); }
+    S = st; render(); notifyNew();
+  } catch (e) { /* server restarting: keep last view */ }
+}
+setInterval(refresh, 2000); refresh(); loadBench();
+
+/* ---------------- events ---------------- */
+async function markSeen(ids) { try { await api("/api/seen", { ids }); } catch (e) { /* not critical */ } }
+document.addEventListener("click", async (e) => {
+  const p = e.target.closest(".seg button"); if (p) return setUI({ preset: p.dataset.preset });
+  const a = e.target.closest("[data-budget]");
+  if (a) { const v = Number(a.dataset.budget); try { await api("/api/dial", { budget: v }); await refresh(); toast(v >= 1 ? "Bring me in on every job" : `Bring me in on about ${oneInText(v)} jobs`); } catch (err) { toast(err.message); } return; }
+  const al = e.target.closest("[data-auto]");
+  if (al) { const card = al.closest("[data-id]"); try { await api("/api/ask_label", { id: card.dataset.id, auto_ok: al.dataset.auto === "1" }); toast(al.dataset.auto === "1" ? "Noted: questions like this can be answered for you." : "Noted: you decide on questions like this."); } catch (err) { toast("Not saved: " + err.message); } return refresh(); }
+  if (e.target.id === "allGroups") { showAllGroups = !showAllGroups; return renderDial(); }
+  if (e.target.id === "earlierBtn") { showEarlier = !showEarlier; return renderJobs(); }
+  if (e.target.id === "readAll") { await markSeen(S.jobs.unread.map((j) => j.id)); toast("Marked as read"); return refresh(); }
+  const card = e.target.closest("[data-id]"); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.closest("[data-open]") || e.target.closest("[data-expand]")) {
+    openJobs.has(id) ? openJobs.delete(id) : openJobs.add(id);
+    renderJobs(); markSeen([id]); return;
+  }
+  const lab = e.target.closest("[data-job]") || e.target.closest("[data-flip]");
+  if (lab) {
+    const good = (lab.dataset.job ?? lab.dataset.flip) === "1";
+    try { await api("/api/job_label", { id, correct: good }); toast(good ? "Thanks. Counted as good." : "Thanks. Counted as not right."); }
+    catch (err) { toast("Not saved: " + err.message); }
+    return refresh();
+  }
+});
+$("#howBtn").addEventListener("click", () => { howOpen = !howOpen; renderDial(); });
+$("#benchBtn").addEventListener("click", () => { const b = $("#bench"); b.hidden = !b.hidden; $("#benchBtn").textContent = b.hidden ? "Tested on ▸" : "Tested on ▾"; });
+$("#themeBtn").addEventListener("click", () => setUI({ theme: document.documentElement.dataset.theme === "dark" ? "light" : "dark" }));
+$("#notifyBtn").addEventListener("click", async () => {
+  if (!UI.notify && "Notification" in window && Notification.permission !== "granted") {
+    const p = await Notification.requestPermission(); if (p !== "granted") return toast("The browser blocked notifications.");
+  }
+  setUI({ notify: !UI.notify }); toast(!UI.notify ? "Notifications on" : "Notifications off");
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyUI);
+NARROW.addEventListener("change", applyUI);
+
+/* ---------------- command bar ---------------- */
+const SUGG = [
+  ["Only show Claude Code", "只看 Claude Code"], ["Only what needs me", "只看要我处理的"], ["Hide finished jobs", "隐藏做完的"],
+  ["Switch to focus", "简化"], ["Wall screen", "大屏"], ["Group by project", "按项目"],
+  ["Show last 6 hours", "最近 6 小时"], ["Bigger text", "字大一点"], ["Dark mode", "深色"], ["Show everything", "显示全部"],
+];
+let hl = -1;
+function openPalette() {
+  $("#scrim").classList.add("open"); $("#palette").classList.add("open"); $("#cmdMsg").textContent = "";
+  $("#cmdInput").value = ""; drawSugg(""); setTimeout(() => $("#cmdInput").focus(), 0);
+}
+function closePalette() { $("#scrim").classList.remove("open"); $("#palette").classList.remove("open"); $("#voiceNote").classList.remove("open"); stopVoice(); }
+function drawSugg(q) {
+  const ql = q.toLowerCase();
+  const list = SUGG.filter(([en, cn]) => !q || en.toLowerCase().includes(ql) || cn.includes(q));
+  hl = -1;
+  $("#sugg").innerHTML = list.map(([en, cn]) => `<button data-cmd="${esc(en)}">${esc(en)}<span class="cn">${esc(cn)}</span></button>`).join("");
+}
+async function runCommand(text) {
+  text = text.trim(); if (!text) return;
+  try {
+    const r = await api("/api/intent", { text });
+    if (!Object.keys(r.patch).length) {
+      $("#cmdMsg").textContent = "I could not map that to a view setting. Try one of these, or name an agent, a colour, a layout or a time window.";
+      return;
+    }
+    await setUI(r.patch);
+    closePalette();
+    toast(r.chips.map((c) => c.text).join(" · ") + (r.source === "local-model" ? "  (read by the local model)" : ""));
+  } catch (e) { $("#cmdMsg").textContent = "Error: " + e.message; }
+}
+$("#cmdOpen").addEventListener("click", openPalette);
+$("#scrim").addEventListener("click", closePalette);
+$("#cmdInput").addEventListener("input", (e) => drawSugg(e.target.value));
+$("#sugg").addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) runCommand(b.dataset.cmd); });
+$("#cmdInput").addEventListener("keydown", (e) => {
+  const items = [...document.querySelectorAll("#sugg button")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); if (!items.length) return;
+    hl = (hl + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((b, i) => b.classList.toggle("hl", i === hl)); return;
+  }
+  if (e.key === "Enter") { e.preventDefault(); runCommand(hl >= 0 && items[hl] ? items[hl].dataset.cmd : e.target.value); }
+  if (e.key === "Escape") closePalette();
+});
+document.addEventListener("keydown", (e) => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openPalette(); }
+  if (e.key === "Escape") closePalette();
+});
+
+/* ---------------- voice (optional, off by default) ---------------- */
+let rec = null, voiceAllowed = localStorage.getItem("caliper.voice") === "on";
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $("#micBtn").style.display = "none";
+function stopVoice() { if (rec) { try { rec.stop(); } catch (e) {} rec = null; } $("#micBtn").classList.remove("live"); }
+function startVoice() {
+  rec = new SR(); rec.lang = /^zh/.test(navigator.language) ? "zh-CN" : "en-US"; rec.interimResults = true;
+  rec.onresult = (ev) => { const t = [...ev.results].map((r) => r[0].transcript).join(""); $("#cmdInput").value = t; if (ev.results[ev.results.length - 1].isFinal) runCommand(t); };
+  rec.onend = () => $("#micBtn").classList.remove("live");
+  rec.onerror = () => { $("#cmdMsg").textContent = "Voice stopped. You can type instead."; };
+  $("#micBtn").classList.add("live"); rec.start();
+}
+$("#micBtn").addEventListener("click", () => {
+  if (rec) return stopVoice();
+  if (!voiceAllowed) return $("#voiceNote").classList.add("open");
+  startVoice();
+});
+$("#voiceOn").addEventListener("click", () => { voiceAllowed = true; localStorage.setItem("caliper.voice", "on"); $("#voiceNote").classList.remove("open"); startVoice(); });
+$("#voiceCancel").addEventListener("click", () => { $("#voiceNote").classList.remove("open"); $("#cmdInput").focus(); });
+</script>
+</body>
+</html>

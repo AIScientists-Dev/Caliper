@@ -1,0 +1,68 @@
+{
+  "_readme": [
+    "Which local judge model `CALIPER_JUDGE_MODEL=auto` picks, by machine memory.",
+    "The console takes the larger of total RAM and total NVIDIA VRAM and uses the last tier whose min_gb it meets.",
+    "Edit freely: `model` is the name your OpenAI-compatible server knows (Ollama tag, vLLM served name, LM Studio id).",
+    "Check the exact tag on your runtime before pulling; names below follow Ollama conventions.",
+    "Override with CALIPER_JUDGE_TIER=<name>, or point CALIPER_MODEL_TIERS at your own copy of this file.",
+    "Tiers marked manual_only are never picked automatically.",
+    "Checked 2026-12-17: Qwen4 (qwen4_moe) loads in Ollama; vLLM and Transformers do not load it yet."
+  ],
+  "tiers": [
+    {
+      "name": "tiny",
+      "min_gb": 0,
+      "model": "qwen3:4b-instruct",
+      "quant": "4-bit",
+      "download_gb": 2.6,
+      "examples": "8-16 GB laptops",
+      "note": "Rough ranking only. On 16 GB, qwen3:8b (5.2 GB) is the better pick if memory allows.",
+      "alt": "qwen3:8b"
+    },
+    {
+      "name": "small",
+      "min_gb": 24,
+      "model": "qwen3:14b",
+      "quant": "4-bit",
+      "download_gb": 9.3,
+      "examples": "24-40 GB: M4 Pro 24/36 GB, 32 GB desktops"
+    },
+    {
+      "name": "standard",
+      "min_gb": 48,
+      "model": "qwen3:30b-instruct",
+      "quant": "4-bit",
+      "download_gb": 19,
+      "examples": "48-63 GB: M4 Pro 48 GB"
+    },
+    {
+      "name": "large",
+      "min_gb": 64,
+      "model": "qwen4:35b-a3b",
+      "quant": "q4_K_M",
+      "download_gb": 37,
+      "license": "Apache-2.0",
+      "examples": "64-127 GB: Mac Studio 64/96 GB, 96 GB workstations",
+      "note": "Qwen4-35B-A3B, mixture-of-experts (~3B active), fast on unified memory. Needs Ollama today."
+    },
+    {
+      "name": "xl",
+      "min_gb": 128,
+      "model": "qwen4:35b-a3b-bf16",
+      "quant": "bf16",
+      "download_gb": 114,
+      "license": "Apache-2.0",
+      "examples": "128 GB+: DGX Spark, Ryzen AI Max+ 395 128 GB, Mac Studio 192 GB",
+      "note": "Same model, full precision. Needs Ollama today."
+    },
+    {
+      "name": "cluster",
+      "min_gb": 320,
+      "model": "deepseek-chat",
+      "quant": "server",
+      "manual_only": true,
+      "examples": "A lab server running DeepSeek or another model behind vLLM / SGLang",
+      "note": "Any OpenAI-compatible URL: set CALIPER_JUDGE_URL and CALIPER_JUDGE_TIER=cluster."
+    }
+  ]
+}

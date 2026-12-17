@@ -17,3 +17,11 @@ The domain tools referenced by Caliper's packs (e.g. STAR, DESeq2, MACS2, Scanpy
 Astropy, emcee) are separate works distributed under their own licenses. Caliper
 invokes them; it does not redistribute them. Review each tool's license before any
 deployment.
+
+The console and the landing page (docs/fonts/) bundle IBM Plex Mono and IBM Plex Sans
+(latin subsets) from IBM, licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org).
+
+The console's /factory page bundles three.js r170 (caliper/console/static/vendor/
+three.module.min.js), Copyright 2010-2024 three.js authors, MIT License (full text in
+caliper/console/static/vendor/three.LICENSE.txt).

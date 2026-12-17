@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caliper · the factory floor</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Plex Sans"; src: url(/fonts/plex-sans-var.woff2) format("woff2"); font-weight: 100 700; }
+@font-face { font-family: "Plex Mono"; src: url(/fonts/plex-mono-400.woff2) format("woff2"); font-weight: 400; }
+:root { --bg: #ece9e0; --ink: #1c1a15; --ink2: #47433a; --muted: #6a6558; --rule: #d5d0c3; --green: #2f8f57; --amber: #b97a12; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Plex Sans", -apple-system, sans-serif; overflow: hidden; }
+#stage { position: fixed; inset: 0; }
+.panel { position: fixed; left: 28px; top: 24px; max-width: 420px; }
+h1 { margin: 0; font-size: 1.5rem; letter-spacing: -.015em; }
+p { margin: 6px 0 0; color: var(--ink2); }
+.label { font: 600 .7rem/1 "Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dial { position: fixed; left: 28px; bottom: 28px; width: min(460px, calc(100vw - 56px)); }
+.stops { display: flex; gap: 4px; margin-top: 8px; }
+.stops button { flex: 1; height: 34px; border: 1px solid #c3bdae; background: none; border-radius: 6px; cursor: pointer;
+  font: 600 .8rem/1 "Plex Mono", monospace; color: var(--ink2); transition: background .18s ease, color .18s ease; }
+.stops button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.read { margin-top: 10px; font-size: .9rem; color: var(--ink2); }
+.read b { color: var(--ink); }
+.legend { position: fixed; right: 28px; top: 28px; display: grid; gap: 6px; font-size: .84rem; color: var(--ink2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.flag { position: fixed; right: 28px; bottom: 28px; font: 600 .66rem/1 "Plex Mono", monospace; letter-spacing: .08em;
+  text-transform: uppercase; color: #7d520a; border: 1px solid var(--amber); border-radius: 4px; padding: 5px 7px; }
+@media (max-width: 700px) { .legend { display: none; } .panel { right: 16px; left: 16px; } .dial { left: 16px; } }
+</style>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div class="panel">
+  <div class="label">Caliper · the factory floor</div>
+  <h1>Every job your agents do rides this belt.</h1>
+  <p>Green ones run straight through on their own. Amber ones turn off to you: the agent asked something, you stepped in, a safety rule fired, or Caliper ranked the job among the riskiest. The dial sets how many turn off.</p>
+</div>
+<div class="legend"><span><i style="background:#2f8f57"></i>Runs on its own</span><span><i style="background:#b97a12"></i>Comes to you</span><span><i style="background:#b8322a"></i>Ran alone, later found wrong</span></div>
+<div class="dial">
+  <div class="label">Bring me in on about</div>
+  <div class="stops" id="stops"></div>
+  <div class="read" id="read"></div>
+</div>
+<span class="flag">Demo data</span>
+<script type="module">
+import * as THREE from "/vendor/three.module.min.js";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+camera.position.set(6, 13, 17); camera.lookAt(1.5, 0, -2.5);
+scene.add(new THREE.HemisphereLight(0xfff8ec, 0x9a9484, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(6, 14, 8); scene.add(sun);
+const mat = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+// belt, side spur, human station
+const belt = new THREE.Mesh(new THREE.BoxGeometry(26, 0.3, 2.2), mat(0x47433a, 0.9)); belt.position.set(0, -0.2, 0); scene.add(belt);
+const spur = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 8), mat(0x6a6558, 0.9)); spur.position.set(2, -0.2, -5); scene.add(spur);
+const desk = new THREE.Mesh(new THREE.BoxGeometry(4, 1.4, 2.4), mat(0xd5d0c3)); desk.position.set(2, 0.5, -9.6); scene.add(desk);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), mat(0x1c1a15)); head.position.set(2, 2.35, -10.6); scene.add(head);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1.4, 20), mat(0x1c1a15)); body.position.set(2, 1.4, -10.6); scene.add(body);
+const gate = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 2.6), mat(0x1c1a15, 0.4)); gate.position.set(2, 1, 0); scene.add(gate);
+const GREEN = 0x2f8f57, AMBER = 0xb97a12, RED = 0xb8322a;
+let budget = 0.1, jobs = [], seen = 0, involved = 0, alone = 0, wrongAlone = 0, t = 0, r = 0.05;
+const geo = new THREE.BoxGeometry(0.9, 0.7, 0.9);
+function spawn() {
+  // invented job: chance it asks / you step in (spontaneous), and a risk score
+  const spont = Math.random() < 0.04, risk = Math.random() ** 2.2;
+  const flagged = !spont && risk > 1 - Math.max(0, r);
+  const out = spont || flagged;
+  r = Math.min(1, Math.max(-1, r + 0.05 * (budget - (out ? 1 : 0))));
+  const wrong = !out && Math.random() < 0.02 + 0.25 * risk;
+  const m = new THREE.Mesh(geo, mat(out ? AMBER : GREEN, 0.5));
+  m.position.set(-12.5, 0.4, 0); m.userData = { out, wrong, v: 2.4 }; scene.add(m); jobs.push(m);
+  seen++; if (out) involved++; else { alone++; if (wrong) wrongAlone++; }
+}
+function step(dt) {
+  t += dt; if (t > 0.42) { t = 0; spawn(); }
+  for (const m of jobs) {
+    const u = m.userData;
+    if (u.out && m.position.x >= 2 && m.position.z > -9) { m.position.x = 2; m.position.z -= u.v * dt; }
+    else m.position.x += u.v * dt;
+    if (!u.out && u.wrong && m.position.x > 7) m.material.color.setHex(RED);
+  }
+  jobs = jobs.filter((m) => { const gone = m.position.x > 13 || m.position.z <= -9; if (gone) { scene.remove(m); m.material.dispose(); } return !gone; });
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+let last = performance.now();
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!reduce) step(dt); renderer.render(scene, camera); read(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+const STOPS = [[1, "Every job"], [1 / 3, "1 in 3"], [0.2, "1 in 5"], [0.1, "1 in 10"], [0.05, "1 in 20"]];
+const stops = document.getElementById("stops");
+function draw() { stops.innerHTML = STOPS.map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === budget}">${l}</button>`).join(""); }
+stops.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; budget = Number(b.dataset.v); seen = involved = alone = wrongAlone = 0; draw(); });
+draw();
+function read() {
+  document.getElementById("read").innerHTML = seen ? `So far: <b>${involved} of ${seen}</b> jobs came to you (${Math.round(100 * involved / seen)}%). ` +
+    `<b>${alone}</b> ran on their own; ${wrongAlone} of those turned out wrong.` : "Starting…";
+}
+</script>
+</body>
+</html>
