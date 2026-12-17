@@ -1,0 +1,22 @@
+[
+ {
+  "dataset": "delta.csv",
+  "CAUSE": "x",
+  "EFFECT": "y",
+  "SIGN": "positive",
+  "CONFOUNDERS": [
+   "z",
+   "w"
+  ]
+ },
+ {
+  "dataset": "epsilon_v1_extra.csv",
+  "CAUSE": "x",
+  "EFFECT": "y",
+  "SIGN": "positive",
+  "CONFOUNDERS": [
+   "z",
+   "w"
+  ]
+ }
+]

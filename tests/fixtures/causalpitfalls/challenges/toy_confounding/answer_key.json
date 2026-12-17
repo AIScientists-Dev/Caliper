@@ -1,0 +1,22 @@
+[
+ {
+  "dataset": "alpha.csv",
+  "CAUSE": "x",
+  "EFFECT": "y",
+  "SIGN": "positive",
+  "CONFOUNDERS": [
+   "z",
+   "w"
+  ]
+ },
+ {
+  "dataset": "beta.csv",
+  "CAUSE": "x",
+  "EFFECT": "y",
+  "SIGN": "positive",
+  "CONFOUNDERS": [
+   "z",
+   "w"
+  ]
+ }
+]

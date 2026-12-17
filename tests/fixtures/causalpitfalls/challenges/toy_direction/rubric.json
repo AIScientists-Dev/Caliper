@@ -1,0 +1,26 @@
+{
+ "criteria": [
+  {
+   "id": "NAMES_METHOD",
+   "desc": "Uses a method",
+   "type": "keyword",
+   "keywords": [
+    "CI",
+    "regression"
+   ]
+  },
+  {
+   "id": "RIGHT_SIGN",
+   "desc": "States that {CAUSE} has a <SIGN> effect",
+   "type": "direction",
+   "target": "<SIGN>"
+  },
+  {
+   "id": "LISTS_CONFOUNDERS",
+   "desc": "Names {CONFOUNDERS}",
+   "type": "justification",
+   "expected": "{CONFOUNDERS}"
+  }
+ ],
+ "max_score": 3
+}

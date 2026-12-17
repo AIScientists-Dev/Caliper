@@ -1,0 +1,5 @@
+{"id": "f1", "faulty": true}
+{"id": "f2", "faulty": true}
+{"id": "f3", "faulty": false}
+{"id": "c1", "faulty": false}
+{"id": "c2", "faulty": true}

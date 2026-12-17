@@ -1,0 +1,22 @@
+[
+ {
+  "difficulty": "very_easy",
+  "prompt": "Does {CAUSE} change {EFFECT}? (very_easy)"
+ },
+ {
+  "difficulty": "easy",
+  "prompt": "Does {CAUSE} change {EFFECT}? (easy)"
+ },
+ {
+  "difficulty": "medium",
+  "prompt": "Does {CAUSE} change {EFFECT}? (medium)"
+ },
+ {
+  "difficulty": "hard",
+  "prompt": "Does {CAUSE} change {EFFECT}? (hard)"
+ },
+ {
+  "difficulty": "very_hard",
+  "prompt": "Does {CAUSE} change {EFFECT}? (very_hard)"
+ }
+]
