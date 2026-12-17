@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d">
+  <title id="t">AI 助手的自动驾驶分级，L0 到 L5</title>
+  <desc id="d">六个级别，从 L0 手动到 L5 全自动。每列下面的条表示 AI 自己做了多少。Caliper 的旋钮在 L2 监督到 L4 校准之间。L5 不提供。横跨所有级别的一栏列出永远要你点头的操作。</desc>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#ece9e0"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#c3bdae" stroke-width="2"/>
+    </pattern>
+    <style>
+      .mono { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, "PingFang SC", monospace; }
+      .sans { font-family: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .code { font-size: 30px; font-weight: 600; fill: #1c1a15; }
+      .name { font-size: 17px; font-weight: 600; fill: #1c1a15; }
+      .lab  { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; fill: #6a6558; }
+      .you  { font-size: 14.5px; fill: #1c1a15; }
+      .you2 { font-size: 13.5px; fill: #6a6558; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="600" rx="18" fill="#ece9e0"/>
+
+  <!-- heading -->
+  <text x="60" y="62" class="sans" font-size="26" font-weight="600" fill="#1c1a15" letter-spacing="0">AI 助手的自动驾驶分级</text>
+  <text x="60" y="88" class="mono lab">谁在干活，什么还会来找你</text>
+
+  <!-- the dial: L2 to L4 -->
+  <text x="690" y="128" text-anchor="middle" class="mono" font-size="12" font-weight="600" letter-spacing="1.4" fill="#2f8f57">旋钮：在 L2 到 L4 之间由你来定</text>
+  <path d="M430 152 V140 H950 V152" fill="none" stroke="#2f8f57" stroke-width="2"/>
+
+  <!-- column rules -->
+  <g stroke="#d5d0c3" stroke-width="1">
+    <line x1="240" y1="166" x2="240" y2="470"/>
+    <line x1="420" y1="166" x2="420" y2="470"/>
+    <line x1="600" y1="166" x2="600" y2="470"/>
+    <line x1="780" y1="166" x2="780" y2="470"/>
+    <line x1="960" y1="166" x2="960" y2="470"/>
+  </g>
+
+  <!-- level codes and names -->
+  <g class="mono code">
+    <text x="70" y="200">L0</text><text x="250" y="200">L1</text><text x="430" y="200">L2</text>
+    <text x="610" y="200">L3</text><text x="790" y="200" fill="#2f8f57">L4</text><text x="970" y="200" fill="#9a9484">L5</text>
+  </g>
+  <g class="sans name">
+    <text x="70" y="226">手动</text><text x="250" y="226">建议</text><text x="430" y="226">监督</text>
+    <text x="610" y="226">有条件</text><text x="790" y="226">校准</text><text x="970" y="226" fill="#9a9484">全自动</text>
+  </g>
+
+  <!-- staircase: how much the agent does alone (baseline y=370) -->
+  <text x="70" y="290" class="mono lab">AI 自己做</text>
+  <line x1="70" y1="370" x2="1130" y2="370" stroke="#c3bdae" stroke-width="1"/>
+  <rect x="70"  y="366" width="150" height="4"   fill="#b9b3a3"/>
+  <rect x="250" y="344" width="150" height="26"  fill="#b9b3a3"/>
+  <rect x="430" y="312" width="150" height="58"  fill="#b9b3a3"/>
+  <rect x="610" y="282" width="150" height="88"  fill="#8f8a7c"/>
+  <rect x="790" y="262" width="150" height="108"  fill="#2f8f57"/>
+  <rect x="970" y="252" width="150" height="118" fill="url(#hatch)" stroke="#b9b3a3" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1045" y="316" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="#6a6558">不提供</text>
+
+  <!-- what comes to you -->
+  <text x="70" y="404" class="mono lab">来找你</text>
+  <g class="sans">
+    <text x="70"  y="430" class="you">每一步</text>
+    <text x="70"  y="452" class="you2">活是你自己干</text>
+    <text x="250" y="430" class="you">每个改动</text>
+    <text x="250" y="452" class="you2">都要你批</text>
+    <text x="430" y="430" class="you">任何反常</text>
+    <text x="430" y="452" class="you2">你在旁边看</text>
+    <text x="610" y="430" class="you">它的提问</text>
+    <text x="610" y="452" class="you2">和标出的危险步骤</text>
+    <text x="790" y="430" class="you">约每 10 件一次</text>
+    <text x="790" y="452" class="you2">错误率摆给你看</text>
+    <text x="970" y="430" class="you" fill="#6a6558">什么都不来</text>
+    <text x="970" y="452" class="you2">故意不做</text>
+  </g>
+
+  <!-- always band -->
+  <rect x="60" y="490" width="1080" height="72" rx="10" fill="#1c1a15"/>
+  <text x="86" y="520" class="mono" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="#8fd8ab">任何级别都要你点头</text>
+  <text x="86" y="545" class="sans" font-size="15" fill="#ece9e0">对外发布  ·  删除临时目录以外的文件  ·  强推覆盖 GitHub  ·  删除云资源  ·  运行网上下载的安装程序</text>
+</svg>

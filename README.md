@@ -2,136 +2,267 @@
 
 # Caliper
 
-### The research assistant that tells you when to trust it.
+### Let your AI agents run. Caliper tells you when to look.
 
 [![License](https://img.shields.io/badge/license-Research%20%2F%20Non--Commercial-2f8f57.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 [![Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)](tests/)
-[![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](#status--roadmap)
-[![Providers](https://img.shields.io/badge/models-multi--provider-8A2BE2.svg)](#llm-providers)
+[![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](#status)
 
-*An AI analyst that runs your data pipelines end-to-end, reports calibrated confidence on every result, and escalates to a human exactly when it shouldn't be trusted — getting sharper with each correction.*
+[中文说明](README.zh-CN.md)
 
 </div>
 
----
+Caliper is not an agent. It sits beside the coding agents you already use, reads their logs on
+your computer, and decides which of their jobs you should check. You choose how often you
+want to be pulled in, say 1 job in 10. Caliper picks the jobs most likely to be wrong and
+shows how often the ones it let through turned out wrong.
 
-Modern science runs on software that most scientists were never trained to use — and
-can't easily tell whether to believe. Caliper does the analysis for you. And it does
-the one thing no tool does today: it tells you, honestly, **when the answer is solid
-and when you should ask a human.**
+Think of a car. Your agent is the engine: the skill and the autonomy come from it. Caliper is
+the autopilot level (L2 to L4 of [six levels](#autopilot-levels), set on one dial) and the driver-attention light on the
+dashboard: when to let the agent run, when to pull you in, and what that costs.
 
-It is a ready-to-use agent. The calibrated-trust-and-feedback layer is what makes it
-worth trusting unattended.
+| What Caliper is | What Caliper is not |
+|---|---|
+| A layer beside your agents that watches their jobs, read-only | Not an agent. It writes no code, runs no commands and does none of the work |
+| It decides which finished jobs need your eyes, within a share you set | Not auto-approve and not a blocker. Approving and blocking stay with your agent's own permission settings; Caliper makes sure risky actions, such as publishing, are always shown to you |
+| It shows the error rate of the jobs that ran without you | Not a cloud service. Caliper sends nothing anywhere (your agent's own model may still be in the cloud; for private data, run a local one) |
 
-## Why it exists
+**Works with today:** Claude Code · Codex CLI and the Codex desktop app · local models run
+through Codex CLI (`codex --oss`, or any OpenAI-compatible provider; not yet tested end to end).
+**Planned:** other personal agents, as they open an interface.
 
-Existing science agents build a curated toolbox and an agent to drive it, then hand you
-an answer with **no bound on being wrong** — so a resource-constrained scientist still
-can't act on it unattended. Caliper closes that gap, across fields.
+**For you if**
 
-## How it works — three thin layers
+- you run Claude Code or Codex for hours a day and lose time checking on them;
+- you run local models on private data (a lab, a clinic, a company) and need a record of
+  when a person checked the work;
+- you already let agents work on their own and want to know how often that goes wrong.
 
-<p align="center">
-  <img src="docs/architecture.svg" alt="Caliper architecture: your data flows down through the Domain Pack (your field's trusted tools), the Agent Core (plan, run, record), and the Trust & Feedback layer (calibrated confidence → accept or ask a human), which learns from each correction." width="620">
-</p>
+If you want an agent that does the work, use Claude Code or Codex. Add Caliper next to it.
 
-| Layer | What it is |
-|-------|------------|
-| **① Domain Pack** | A small, versioned registry of a field's vetted tools (metadata — the model already knows the rest). |
-| **② Agent Core** | Plan → pick tools → run code → keep a reproducible record. |
-| **③ Trust & Feedback** | Calibrated confidence on every result, a provable bound on confidently-wrong answers, escalation to a human, and recalibration from each correction. |
+**What it needs**
 
-One core, swappable packs. Ships with a working **`bio`** pack (genomics); **`astro`**
-is a skeleton proving the core is domain-agnostic.
+- Your agents as they are. Nothing is installed into them; Caliper reads their own log
+  files (`~/.claude/projects`, `~/.codex/sessions`).
+- Python 3.9 or later. The core uses no language model at all: rules and statistics,
+  Python standard library only.
+- Optional: a local judge model behind any OpenAI-compatible endpoint. Ollama with Qwen4 is
+  the recommended setup; `caliper doctor` picks the size for your memory
+  ([table below](#local-judge-which-model-for-which-machine)). With it, stage names, unclear
+  replies and lessons get sharper. Without it, Caliper works on its rules.
+- No cloud account and no API key. The console calls no cloud service.
 
-## How Caliper is different from other science agents
-
-Most science-AI agents focus on *capability* — assembling tools and automating the
-analysis. Caliper adds the piece they leave out: an honest, **calibrated** signal of
-*when to trust the result*, and the discipline to hand borderline cases back to a human.
-
-| | Curated tools | Runs analysis end-to-end | Calibrated confidence | Defers to a human when unsure | Learns from your corrections |
-|---|:--:|:--:|:--:|:--:|:--:|
-| **Caliper** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| General-purpose science agents | ✅ | ✅ | — | — | — |
-| Autonomous research agents | ✅ | ✅ | — | ✗ *(no human in the loop)* | — |
-| A bare LLM + tools | partial | partial | — | — | — |
-
-Others hand you an answer. Caliper hands you an answer **plus a provable bound on how
-often it is wrong when it doesn't ask for help** — and sharpens that judgment every time
-you correct it.
-
-<sub>Comparison reflects each category's described design at the time of writing. These are complementary efforts; Caliper's trust layer can in principle sit on top of an existing agent.</sub>
-
-## The promise you can set
-
-Give Caliper a rule in plain terms — *"never let more than 1 in 10 of the answers you
-hand me unchecked be wrong"* — and it keeps it. From a modest set of expert-checked
-examples it learns exactly how confident it must be before answering on its own;
-anything below that bar it escalates. The guarantee is finite-sample and
-distribution-free, and it holds **even when the underlying judge is imperfect** —
-because it would rather ask for help than mislead you.
-
-## Quickstart
+**Try it in 60 seconds**
 
 ```bash
+git clone https://github.com/AIScientists-Dev/Caliper && cd Caliper
 pip install -e .
-python examples/bio_demo.py        # full run: analyze → grade confidence → decide
-python examples/feedback_loop.py   # watch it grow more confident as feedback arrives
-python -m unittest discover -s tests
+caliper console --demo     # invented jobs, for a first look
+caliper console            # your own Claude Code and Codex jobs
+caliper doctor             # optional: which local judge model fits this machine
 ```
 
-## LLM providers
+A page opens in your browser at `127.0.0.1`. Your agents' jobs sit in four groups:
+waiting for your answer, check this, running, and finished. On the right is the dial (how
+often to bring you in) and, after a few days, how many of the jobs that ran on their own you
+later called wrong.
 
-Provider-agnostic via `make_llm(provider=...)` or the `CALIPER_PROVIDER` env var.
+<p align="center"><img src="docs/img/console-top.png" alt="Caliper console with demo data: two agents waiting for an answer and one job to check. On the right, the dial is set to bring the user in on about 1 job in 10, shown as level L4 Calibrated; in the last 7 days 18 of 190 jobs brought the user in, and of the 172 that ran on their own, 15 were later found wrong." width="860"></p>
+<p align="center"><sub>Demo data (invented jobs). <code>caliper console --demo</code> shows the same screen.</sub></p>
 
-```python
-from caliper import make_llm
-llm = make_llm()                              # default
-llm = make_llm("openai")                       # OpenAI
-llm = make_llm("openai", model="gpt-5-chat-latest")
+<p align="center"><img src="docs/img/levels.png" alt="Autopilot levels for AI agents. L0 Manual: every step comes to you. L1 Suggest: you approve each change. L2 Supervised: you watch it work. L3 Conditional: its questions and the risky steps it flags come to you. L4 Calibrated: about 1 job in 10 comes to you and its error rate is shown. L5 Full: not offered. Caliper's dial covers L2 to L4. Publishing, deleting outside temp folders, force-pushing, deleting cloud resources and installers from the internet always come to you, at every level." width="900"></p>
+
+## Autopilot levels
+
+| Level | The agent on its own | What still comes to you | Example |
+|---|---|---|---|
+| **L0 Manual** | Nothing, or answers questions | Every step: you do the work | A test fails. You read the trace and fix it yourself. |
+| **L1 Suggest** | Proposes each change | Every edit and every command, one by one | The agent proposes a fix for the failing test; you approve each edit and each test run. |
+| **L2 Supervised** | Works while you watch | Anything unusual; you look in often | The agent edits your website while you keep the preview open and stop it when it drifts. |
+| **L3 Conditional** | Finishes jobs inside set limits | Its questions, risky steps, and the jobs Caliper flags | The agent runs a data analysis in its project folder and comes back only to ask which outlier rule you want. |
+| **L4 Calibrated** | Most jobs, end to end | About 1 job in 10 or 20, the ones most likely wrong, plus the measured error rate of the rest | A day of mixed jobs (fixing tests, site edits, a data clean-up): you look at roughly one in ten and see how many of the others you later called wrong. |
+| **L5 Full** | Everything | Nothing | Not offered. |
+
+**L5 is left out on purpose.** Some actions cannot be taken back, so they are always shown
+to you, at every level and whatever the dial says (Caliper does not block them; blocking stays
+with your agent's permission settings): publishing, deleting folders outside temp
+and build directories, force-pushing over GitHub, deleting cloud resources, and running
+installers downloaded from the internet. For lab instruments (pack coming), a run on the
+real machine is planned to come to you the same way.
+
+**L4 is not "auto-approve everything".** Auto-approve never stops and never tells you how
+often it was wrong. L4 has three things auto-approve lacks:
+
+1. **A stated budget.** You say "bring me in on about 1 job in 10". Caliper adjusts itself
+   as you work so the long-run share stays at that number.
+2. **A ranked choice.** The jobs that come to you are the ones it scores most likely to be
+   wrong, not a random sample and not the noisiest.
+3. **A price you can see.** Of the jobs it ran without you, how many you later called wrong,
+   with a 90% interval, per agent and kind of work. If that number is too high for you, turn
+   the dial up.
+
+## The dial
+
+One setting: how often you want to be pulled in. The stops are every job, 1 in 3, 1 in 5,
+1 in 10 and 1 in 20. Every job is L2; 1 in 3 and 1 in 5 are L3; 1 in 10 and 1 in 20 are L4.
+The console shows the level next to the dial.
+
+Three things pull you into a job, and all of them count against the dial: the agent stops
+to ask you something, you step in yourself (stop it, or write while it is working), or
+Caliper flags a finished job for checking. Questions and interruptions happen anyway, so
+they use the budget first. Caliper flags only with what is left. If questions,
+interruptions and the always-ask rules alone go over your setting, the screen says so.
+
+**No clicking needed.** Your next message labels the job: moving on or thanks means fine;
+"no", "wrong", "不对", "重做" or stopping the agent means not right.
+
+**Waiting for your answer is not an error.** When an agent stops with "Shall I publish?"
+or "要我上线吗？", the job goes to its own section, with the question in one line. Your reply
+is an answer, not feedback; the job is judged by how it ends afterwards.
+
+### How it works, for the statistically minded
+
+- **Unit: the job.** One request and the agent's work until it hands back, split into 3
+  to 7 stages from the agent's own task list or plan, or from its steps. You see the stages
+  and their health, never a yes/no per shell command.
+- **Score.** A small logistic regression over the job: agent and model, kind of work
+  (code, website, writing, data, setup), stages, files, failures and whether they were
+  fixed, duration, project, and lessons from past corrections. Standard library only.
+- **Control.** Caliper flags the top r of recent jobs and adapts r online, in the style of
+  adaptive conformal inference (Gibbs and Candès, 2021), so the long-run share of jobs that
+  pull you in tracks your setting even as your work changes.
+- **Measurement.** The error rate among jobs that ran alone is measured prequentially: each
+  job is judged only by what came before it, so the number is not fitted to itself. The 90%
+  interval is shown beside it.
+
+## Learns from your corrections, and checks the lesson actually helps
+
+When you tell an agent it got something wrong, Caliper keeps that as a lesson: a one-line
+rule and, where it can, a small check (a pattern matched against the job's own commands,
+changed files or final message; no code is executed). A lesson first runs silently on new
+and past jobs. Only if the jobs it fires on really do turn out wrong more often is it kept;
+then it flags matching jobs and adds to their score. Lessons that catch nothing are
+retired. Kept lessons can be shown as a proposed addition to the project's `AGENTS.md` or
+`CLAUDE.md`, as a diff you apply yourself; Caliper never writes those files. Lessons live
+in `~/.caliper/lessons/`. With a local model running, corrections become sharper rules and
+checks; without one they stay as notes.
+
+## Local first
+
+- Reads `~/.claude/projects/**.jsonl` and Codex (`~/.codex/sessions`, the desktop app's
+  thread table) read-only. Nothing is uploaded. Keys and tokens are redacted before
+  anything is kept or shown.
+- Writes only to `~/.caliper/`: your clicks and settings, derived job records (counts,
+  categories, labels, at most an 80-character redacted quote of your reply), lessons.
+- The console uses no cloud tokens. An optional local judge model (any OpenAI-compatible
+  server) names stages and reads unclear replies; it is asked only when the agent's own
+  plan is missing.
+
+## Local judge: which model for which machine
+
+`caliper doctor` reads your memory and suggests a tier (edit `caliper/console/model_tiers.json`).
+
+| Memory | Model | Download |
+|---|---|---|
+| up to 16 GB | `qwen3:4b-instruct` or `qwen3:8b` | 2.6 or 5.2 GB |
+| 24 to 40 GB | `qwen3:14b` | 9 GB |
+| 48 to 63 GB | `qwen3:30b-instruct` | 19 GB |
+| 64 to 127 GB | `qwen4:35b-a3b` (q4_K_M) | 37 GB |
+| 128 GB and up | `qwen4:35b-a3b-bf16` | 114 GB |
+| a cluster | DeepSeek or another model behind any OpenAI-compatible URL | |
+
+Qwen4 needs Ollama today; vLLM and Transformers do not load `qwen4_moe` yet (checked
+2026-12-17). Without any model, Caliper runs on its rules.
+
+With a model running, re-read your history once so the learner uses judged labels:
+
+```bash
+CALIPER_JUDGE_URL=http://127.0.0.1:11434/v1 CALIPER_JUDGE_MODEL=qwen4:35b-a3b \
+  python -m caliper.console.rejudge --days 60
 ```
 
-## Deployment — where it runs
+It classifies each request into a fixed kind of work, decides whether a message you sent
+mid-job really stepped in (a correction, a stop, a refused permission) or was a side note or
+a queued request, and turns your corrections into lessons with regex checks, each tested only
+on jobs that came after it. Answers are cached under `~/.caliper/console/`; if the model goes
+away, calls fail fast and the console falls back to its rules.
 
-Caliper deploys as two cooperating tiers, so **your data never leaves your own machines**:
+## Domain packs
 
-- **A control host** — a small, always-on server (a VM in your private network / VPC, or
-  any low-cost cloud instance). It serves the web app, runs the agent and the trust layer,
-  handles login + audit, and keeps chat history. It stays light — it holds **no large data**.
-- **Your private analysis server** — where the raw data and the field's tools already live
-  (on-prem or in your VPC). The control host connects to it over a secure connection and
-  runs **each analysis step there**, inside a confined working directory.
+| Pack | Status |
+|---|---|
+| Coding agents (Claude Code, Codex CLI and desktop app) | Live |
+| Hardware design (Omninvent) | Benchmark below; console pack coming |
+| Biostatistics | Coming |
+| Genomics (RNA-seq) | Coming |
+| Lab instruments (Opentrons, SiLA 2) | Coming |
+| Other personal agents | Coming, as they open an interface |
 
-```
-   Browser ──HTTPS──▶  Control host  (web · agent · trust · login + audit)
-                            │   per step: secure connection
-                            ▼
-                     Your private server   (data + tools)
-                     • runs each step in a confined workspace
-                     • raw data stays here — only small results return
-```
+## Benchmarks
 
-In practice:
-- Users reach it at **a domain you control, over HTTPS, behind a login** (per-user email +
-  password; every sign-in is audited — who, when, and source IP).
-- Every analysis step is **workspace-confined**: it writes only to a dedicated directory and
-  reads your data read-only.
-- **Large data never leaves your server** — only small results and logs flow back.
-- History and the experience log are kept as **files on both tiers — no database required**.
+Hardware design, public Omninvent set, 2026-12-17, 213 designs, one run of one system,
+200 random calibration/test splits. Without Caliper, 11.3% of designs are wrong. Each row
+asks for "at most this share wrong among the designs let through without a human".
 
-**To deploy:** point a control host at your private server (its address + an account), set
-your model provider's API key and a login, and expose a domain over HTTPS. The control host
-is intentionally tiny; all heavy compute runs on your server, next to the data.
+| Promise | Let through without a human | Wrong among those | Splits where the promise broke |
+|---|---|---|---|
+| 5% | 4% | 5.2% | 8 of 200 |
+| 10% | 64% | 3.2% | 3 of 200 |
+| 20% | 98% | 11.0% | 0 of 200 |
 
-## Status & roadmap
+At 1% and 2% there are too few labels to let anything through. Caveats: one system, one run, 213 items. The 5% row is weak: it lets very little through
+and slightly exceeds 5% on average. `caliper bench omninvent` reproduces it.
 
-**Research preview.** Working: thin core, `bio` pack, calibrated gate (tested),
-multi-provider models, live feedback recalibration, offline + live demos. Next:
-exact-validity calibration (Learn-then-Test), a real genomics tool environment and a
-reproduced published study, distribution-shift robustness, and a fleshed-out `astro`
-pack. See [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md) for the architecture and the math.
+## Coming: hands-free mode
+
+When an agent asks something low-risk, Caliper would answer "go ahead with your
+recommended option" for you. It is off. Under each question one click ("Yes, auto-answer
+next time" / "No, I want to decide") teaches it which questions you are happy to hand
+over; questions that would publish, send or delete are never answered for you. A Claude
+Code Stop hook stub is in `caliper/hooks/claude_code_stop.py` with install instructions;
+Caliper never installs it.
+
+## Using it in a lab
+
+Caliper runs on the machine where your agents run, so data that must stay inside the lab
+stays there. The same setup works for a lab server with a local model:
+
+- Run the agent (Codex CLI with a local model, or Claude Code) on the lab machine, and run
+  `caliper console` there too.
+- Run the judge model locally as well: `caliper doctor` reads the machine's memory and
+  suggests a Qwen tier, from a laptop up to a 128 GB workstation, or any OpenAI-compatible
+  server you already run (vLLM, LM Studio, a DeepSeek cluster).
+- Every job keeps a record under `~/.caliper/`: whether it brought a person in, and how they
+  judged it. Keys and tokens are redacted before anything is kept.
+- Packs for lab work (biostatistics, RNA-seq, lab instruments such as Opentrons and SiLA 2)
+  are listed under [Domain packs](#domain-packs); none is live yet.
+
+This repo also holds an earlier research prototype from before the console: a data-analysis
+agent for genomics pipelines with a calibrated accept-or-ask gate, a web app and a lab-server
+pack. It is described in [`docs/SCIENCE.md`](docs/SCIENCE.md).
+
+## Related work
+
+Adaptive conformal inference (Gibbs and Candès, 2021) for the online control. The lesson
+loop follows open work on turning user corrections into reusable rules and keeping only
+the ones whose effect is measured: RuleMine, TellOnce / Trace, and Cortex.
+
+## Roadmap
+
+Watch the repo (Watch > Custom > Releases) to hear when each of these ships.
+
+- Answer routine agent questions for you, so fewer jobs need a click.
+- Second opinion: send a doubtful result to a stronger model before it comes to you.
+- More public benchmarks across fields.
+- Lab instruments, through their own APIs.
+- Other personal AI agents, as they open an interface.
+
+## Status
+
+Research preview. Live: the console for Claude Code and Codex (CLI and desktop app), the
+dial, lessons, the optional local judge, and the Omninvent benchmark. Coming: the domain
+packs above and hands-free mode. Architecture and the maths: [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md).
 
 ## License
 

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caliper: let your AI agents run, know when to look</title>
+<meta name="description" content="Caliper is not an agent. It sits beside Claude Code and Codex on your computer, reads their logs, tells you which jobs to check (about 1 in 10, or the share you choose) and shows how often the rest turned out wrong. No cloud, no LLM required.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Plex Sans"; src: url(fonts/plex-sans-var.woff2) format("woff2"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plex-mono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url(fonts/plex-mono-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root {
+  --bg: #ece9e0; --raise: #f4f2ec; --ink: #1c1a15; --ink2: #47433a; --muted: #6a6558;
+  --rule: #d5d0c3; --rule2: #c3bdae; --bar: #b9b3a3; --bar2: #8f8a7c;
+  --green: #2f8f57; --green-ink: #1f6b3f; --green-wash: #dbe7dc; --on-dark: #8fd8ab;
+  --mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plex Sans", "Helvetica Neue", -apple-system, "PingFang SC", sans-serif;
+  --ease: cubic-bezier(.22, .8, .3, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--green-wash); color: var(--ink); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--rule2); }
+a:hover { text-decoration-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 32px; }
+.mono { font-family: var(--mono); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.label { font: 600 .72rem/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+/* nav */
+nav { display: flex; align-items: center; gap: 28px; height: 68px; }
+nav .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 600; font-size: 1.05rem; text-decoration: none; }
+nav .brand img { width: 30px; height: auto; }
+nav a.l { font: 600 .74rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color .18s ease; }
+nav a.l:hover { color: var(--ink); }
+
+/* hero */
+.hero { padding: 48px 0 64px; }
+h1 { margin: 0; font-weight: 600; font-size: clamp(2.4rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.035em; max-width: 20ch; }
+h1 .nb { white-space: nowrap; }
+.lead { margin: 22px 0 0; max-width: 54ch; font-size: 1.22rem; line-height: 1.55; color: var(--ink2); }
+.cta { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.btn { display: inline-block; padding: 14px 18px; border: 1px solid var(--rule2); border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; transition: border-color .18s ease, transform .18s ease; }
+.btn:hover { border-color: var(--ink2); }
+.btn:active { transform: translateY(1px); }
+
+
+.herogrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; align-items: start; }
+.herogrid h1 { margin-top: 8px; }
+.herofig { margin: 0; }
+.herofig img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 12px 36px rgba(40, 33, 20, .12), 0 1px 3px rgba(40, 33, 20, .08); }
+.herofig .cap { display: block; margin-top: 12px; font-size: .86rem; color: var(--muted); }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.primary:hover { background: #2e2b24; }
+.axis { margin-top: 14px; }
+.engine { margin: 14px 0 0; max-width: 60ch; color: var(--muted); font-size: 1rem; }
+.works { margin-top: 22px; display: flex; gap: 8px 16px; align-items: baseline; flex-wrap: wrap; }
+.works ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.works li { font-weight: 600; font-size: .94rem; }
+.works li.soon { font-weight: 400; color: var(--muted); }
+
+/* fit */
+.fit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin-top: 52px; }
+.fit h3 { margin: 0 0 10px; padding-top: 16px; border-top: 2px solid var(--ink); font-size: 1.12rem; letter-spacing: -.01em; }
+.fit p, .fit li { margin: 0; color: var(--ink2); font-size: .98rem; }
+.fit ul { margin: 0; padding: 0 0 0 18px; }
+.fit li { padding: 0 0 8px; }
+.fit li::marker { color: var(--green); }
+.fit .aside { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: .92rem; color: var(--muted); }
+#start .split { align-items: start; }
+#start ul.plain { margin-top: 10px; }
+#start ul.plain b { color: var(--ink); font-weight: 600; }
+
+/* level strip */
+.strip { margin-top: 72px; }
+.dialmark { display: grid; grid-template-columns: repeat(6, 1fr); margin-bottom: 14px; }
+.dialmark div { grid-column: 3 / 6; border: 2px solid var(--green); border-bottom: 0; height: 12px; position: relative; margin: 0 18px; }
+.dialmark span { position: absolute; left: 50%; top: -26px; transform: translateX(-50%); white-space: nowrap; font: 600 .72rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-ink); }
+.levels { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--rule); }
+.lv { padding: 22px 18px 22px 0; border-right: 1px solid var(--rule); display: flex; flex-direction: column; }
+.lv + .lv { padding-left: 18px; }
+.lv:last-child { border-right: 0; }
+.lv .code { font: 600 1.9rem/1 var(--mono); }
+.lv .name { margin-top: 8px; font-weight: 600; font-size: 1.05rem; }
+.lv .barbox { height: 84px; display: flex; align-items: flex-end; margin: 22px 0 18px; border-bottom: 1px solid var(--rule2); }
+.lv .bar { width: 100%; height: var(--h); background: var(--bar); transition: height .4s var(--ease), background-color .25s ease; }
+.lv .you { font-size: .95rem; line-height: 1.45; color: var(--ink2); }
+.lv[data-l="3"] .bar { background: var(--bar2); }
+.lv[data-l="4"] .code { color: var(--green); }
+.lv[data-l="4"] .bar { background: var(--green); }
+.lv[data-l="5"] .code, .lv[data-l="5"] .name { color: var(--muted); }
+.lv[data-l="5"] .bar { background: repeating-linear-gradient(45deg, transparent 0 5px, var(--rule2) 5px 7px); border: 1.5px dashed var(--rule2); border-bottom: 0; }
+.lv.on .bar { outline: 2px solid var(--ink); outline-offset: 3px; }
+.always { margin-top: 28px; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 22px 26px; display: flex; gap: 10px 28px; align-items: baseline; flex-wrap: wrap; }
+.always .label { color: var(--on-dark); }
+.always p { margin: 0; font-size: 1.02rem; }
+
+/* sections */
+section { padding: 72px 0; border-top: 1px solid var(--rule); }
+h2 { margin: 0; font-weight: 600; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.1; letter-spacing: -.025em; max-width: 22ch; }
+.intro { margin: 18px 0 0; max-width: 62ch; color: var(--ink2); font-size: 1.08rem; }
+
+/* level table */
+.ltable { margin-top: 40px; width: 100%; border-collapse: collapse; }
+.ltable th { text-align: left; padding: 0 20px 12px 0; border-bottom: 1px solid var(--rule2); white-space: nowrap; }
+.ltable td { padding: 18px 20px 18px 0; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: .98rem; color: var(--ink2); }
+.ltable td:first-child { white-space: nowrap; color: var(--ink); }
+.ltable td:first-child b { font: 600 1rem/1 var(--mono); margin-right: 8px; }
+.ltable tr.l4 td:first-child b { color: var(--green); }
+.ltable tr.l5 td { color: var(--muted); }
+
+/* vs auto-approve */
+.l4grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 64px; align-items: start; }
+.three { display: grid; grid-template-columns: 1fr; gap: 28px; }
+.three h3 { margin: 0 0 8px; padding-top: 16px; border-top: 2px solid var(--ink); font-size: 1.12rem; letter-spacing: -.01em; }
+.three p { margin: 0; color: var(--ink2); font-size: .98rem; }
+
+/* dial */
+.dial { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; margin-top: 48px; align-items: start; }
+.stops { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 28px; }
+.stops button { font: 600 .86rem/1 var(--mono); padding: 11px 11px; border-radius: 8px; border: 1px solid var(--rule2); background: transparent; color: var(--ink); cursor: pointer; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+.stops button:hover { border-color: var(--ink2); }
+.stops button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.readout .lvname { font: 600 1.5rem/1.2 var(--sans); letter-spacing: -.015em; }
+.readout .lvname b { font-family: var(--mono); color: var(--green); margin-right: 10px; }
+.readout p { margin: 14px 0 0; color: var(--ink2); max-width: 46ch; }
+.readout .big { font-size: 1.15rem; color: var(--ink); }
+.grid100 { max-width: 460px; margin-left: auto; display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; background: var(--raise); border: 1px solid var(--rule); border-radius: 12px; padding: 22px; }
+.grid100 i { aspect-ratio: 1; border-radius: 3px; background: var(--rule2); transition: background-color .25s ease; }
+.grid100 i.ask { background: var(--green); }
+.counts { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: 46ch; }
+.counts ul { margin: 10px 0 0; padding: 0 0 0 18px; color: var(--ink2); font-size: .95rem; }
+.counts li { padding: 3px 0; }
+.counts li::marker { color: var(--green); }
+.legend { max-width: 460px; margin: 14px 0 0 auto; display: flex; gap: 22px; font-size: .88rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; background: var(--rule2); }
+.legend .g::before { background: var(--green); }
+
+/* steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 48px; counter-reset: s; }
+.steps h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.steps p { margin: 0; color: var(--ink2); font-size: .98rem; }
+.steps .n { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; border-radius: 50%; border: 1.5px solid var(--green); color: var(--green-ink); font: 600 .8rem/1 var(--mono); vertical-align: 1px; }
+.math { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--rule); max-width: 72ch; font-size: .93rem; color: var(--ink2); }
+.math p { margin: 8px 0 0; }
+
+/* proof */
+.split { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; margin-top: 48px; align-items: start; }
+.shot { margin-top: 48px; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 36px rgba(40, 33, 20, .12), 0 1px 3px rgba(40, 33, 20, .08); aspect-ratio: 1440 / 1040; }
+.shot img { object-fit: cover; object-position: top; height: 100%; }
+.shot img { display: block; width: 100%; }
+.bench { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.bench th { text-align: left; vertical-align: bottom; white-space: nowrap; padding: 0 12px 10px 0; border-bottom: 1px solid var(--rule2); }
+.bench td { white-space: nowrap; padding: 11px 12px 11px 0; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .9rem; }
+.tablewrap { overflow-x: auto; }
+.note { font-size: .88rem; color: var(--muted); margin: 14px 0 0; max-width: 60ch; }
+ul.plain { margin: 18px 0 0; padding: 0; list-style: none; max-width: 62ch; }
+ul.plain li { padding: 12px 0; border-bottom: 1px solid var(--rule); color: var(--ink2); }
+ul.plain li:last-child { border-bottom: 0; }
+ul.plain code, .math code { font: .88rem var(--mono); color: var(--ink); }
+pre.install { margin: 0; white-space: pre; overflow-x: auto; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 20px 22px; font: .92rem/1.7 var(--mono); overflow-x: auto; }
+pre.install .c { color: #9a9484; }
+
+.flinks { display: flex; gap: 22px; flex-wrap: wrap; }
+footer { padding: 40px 0 64px; border-top: 1px solid var(--rule); font-size: .88rem; color: var(--muted); display: flex; gap: 12px 32px; flex-wrap: wrap; justify-content: space-between; }
+
+@media (max-width: 960px) {
+  .dialmark { display: none; }
+  .l4grid { grid-template-columns: 1fr; gap: 40px; }
+  .herogrid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .herofig { max-width: 560px; }
+  .grid100, .legend { max-width: 420px; margin-left: auto; margin-right: auto; }
+  .dright { width: 100%; }
+  .dial { display: flex; flex-direction: column; gap: 32px; }
+  .dleft { display: contents; }
+  .dright { order: 3; }
+  .counts { order: 4; margin-top: 0; }
+  .levels { grid-template-columns: repeat(3, 1fr); }
+  .lv { border-bottom: 1px solid var(--rule); }
+  .lv:nth-child(3n) { border-right: 0; }
+  .lv:nth-child(3n+1) { padding-left: 0; }
+  .lv[data-dial] .name::after { content: "dial"; margin-left: 8px; font: 600 .66rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--green-ink); vertical-align: 2px; }
+  .dial, .split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .three, .steps { grid-template-columns: 1fr; gap: 28px; }
+  .fit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; }
+  
+}
+@media (max-width: 600px) {
+  .wrap { padding: 0 20px; }
+  .herogrid { grid-template-columns: 1fr; gap: 32px; }
+  nav a.l { display: none; }
+  nav a.l.gh, nav a.l.st { display: inline; }
+  .shot.wide, .shot.wide + .note { display: none; }
+  .hero { padding: 40px 0 40px; }
+  .lead { font-size: 1.1rem; }
+  .cta .btn { width: 100%; text-align: center; }
+  .fit { grid-template-columns: 1fr; gap: 28px; }
+  .works { flex-direction: column; gap: 8px; }
+  .levels { grid-template-columns: 1fr; }
+  .lv, .lv + .lv { padding: 16px 0; border-right: 0; display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: baseline; }
+  .lv .code { font-size: 1.4rem; grid-row: 1 / 3; }
+  .lv .name { margin: 0; }
+  .lv .barbox { grid-column: 2; height: 6px; margin: 10px 0 4px; border: 0; background: var(--raise); }
+  .lv .bar { height: 100%; width: var(--h); }
+  .lv[data-l="5"] .bar { border: 1.5px dashed var(--rule2); }
+  .ltable thead { display: none; }
+  .ltable tr { display: block; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .ltable td { display: block; padding: 2px 0; border: 0; }
+  .ltable td.ex { margin-top: 6px; font-size: .92rem; color: var(--muted); }
+  .lv .you { grid-column: 2; margin-top: 4px; }
+  section { padding: 64px 0; }
+  .grid100 { gap: 5px; padding: 14px; }
+  .bench th, .bench td { padding-right: 14px; font-size: .8rem; }
+  pre.install { font-size: .72rem; padding: 16px 14px; }
+  .bench th { white-space: normal; }
+  .ltable td:first-child { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Main">
+  <a class="brand" href="#"><img src="favicon.svg" alt="" width="30" height="23">Caliper</a>
+  <a class="l" href="#fit">Who it's for</a>
+  <a class="l st" href="#start">Get started</a>
+  <a class="l" href="#levels">Levels</a>
+  <a class="l" href="#how">How it works</a>
+  <a class="l gh" href="https://github.com/AIScientists-Dev/Caliper">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div class="herogrid">
+    <div>
+      <h1>Let your agents run. <span class="nb">Know when to&nbsp;look.</span></h1>
+      <p class="lead">Caliper is not an agent. It sits beside the coding agents you already use, reads their logs on your computer, and tells you which jobs to check: about 1 in 10, or the share you choose. It also shows how often the rest turned out wrong.</p>
+      <p class="engine">Your agent is the engine. Caliper is the autopilot level (L2 to L4 of six levels, set on one dial) and the driver&#8209;attention light on the dashboard.</p>
+      <div class="works" aria-label="Works with">
+        <span class="label">Works with</span>
+        <ul><li>Claude Code</li><li>Codex (CLI and desktop app)</li><li>Local models via Codex</li><li class="soon">Other personal agents (planned)</li></ul>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="#start">Try it in 60 seconds</a>
+        <a class="btn" href="https://github.com/AIScientists-Dev/Caliper">View on GitHub</a>
+      </div>
+    </div>
+    <figure class="herofig">
+      <img src="img/console-dial.png" alt="The dial panel of the Caliper console with demo data, at level L4 Calibrated: bring me in on about 1 in 10 jobs; in the last 7 days 18 of 190 jobs brought you in, and of the 172 that ran on their own, 15 were later found wrong." width="396" height="376">
+      <span class="cap">The console's dial, with invented demo data.</span>
+    </figure>
+  </div>
+
+  <div class="fit" id="fit">
+    <h2 class="sr">Caliper at a glance</h2>
+    <div><h3>What it is</h3><p>A trust layer for agents. It picks the jobs that need your eyes, keeps to the share you set, and shows the error rate of the jobs that ran without you.</p></div>
+    <div><h3>What it is not</h3><p>Not an agent: it writes no code and runs no commands. Not auto-approve and not a blocker: those stay with your agent's own permissions. Not a cloud service: Caliper sends nothing anywhere.</p></div>
+    <div><h3>For you if</h3><ul><li>you run Claude Code or Codex all day and lose time checking on them;</li><li>you run local models on private data and need a record of when a person checked.</li></ul><p class="aside">Your agent's own model may still be in the cloud. For private data, run a local one.</p></div>
+    <div><h3>What it needs</h3><ul><li>Nothing new in your agents: it reads their own logs.</li><li>Python 3.9+. No LLM needed: rules and statistics.</li><li>Optional local judge (Ollama + Qwen4) for sharper checks.</li></ul></div>
+  </div>
+</header>
+
+
+<section id="start">
+  <h2>Try it in 60 seconds.</h2>
+  <div class="split">
+    <pre class="install">git clone \
+  https://github.com/AIScientists-Dev/Caliper
+cd Caliper &amp;&amp; pip install -e .
+
+<span class="c"># invented jobs, for a first look</span>
+caliper console --demo
+<span class="c"># your own Claude Code and Codex jobs</span>
+caliper console
+<span class="c"># optional: which local model fits</span>
+caliper doctor</pre>
+    <div>
+      <p class="intro" style="margin-top:0">A page opens in your browser at <code class="mono">127.0.0.1</code>. Your agents' jobs sit in four groups:</p>
+      <ul class="plain">
+        <li><b>Waiting for your answer.</b> The agent stopped to ask you something. Nothing is wrong.</li>
+        <li><b>Check this.</b> The jobs Caliper ranks most likely to be wrong, each with one line on why.</li>
+        <li><b>Running.</b> Each job as 3 to 7 plain stages and their health, not one yes/no per command.</li>
+        <li><b>Finished.</b> Your next message labels each job; no clicking needed.</li>
+      </ul>
+      <p class="note">On the right: the dial and, after a few days of use, how many of the jobs that ran on their own you later called wrong. No account, no API key.</p>
+    </div>
+  </div>
+  <div class="shot wide"><img src="img/console-top.png" alt="The Caliper console with demo data: two agents waiting for an answer, one job to check, three running, three finished; on the right, the dial at about 1 in 10 jobs, level L4 Calibrated." loading="lazy" width="1440" height="1040"></div>
+  <p class="note">The console, with invented demo jobs. <code class="mono">caliper console --demo</code> shows the same screen.</p>
+</section>
+
+<section id="levels">
+  <h2>Six levels, the way self&#8209;driving cars have them.</h2>
+  <p class="intro">Today you either approve every command or wave everything through and hope. The levels give the middle ground a name, with an everyday example of each.</p>
+  <div class="strip" aria-label="Autopilot levels L0 to L5">
+    <div class="dialmark" aria-hidden="true"><div><span>The dial: you set it from L2 to L4</span></div></div>
+    <div class="levels" id="strip">
+      <div class="lv" data-l="0"><div class="code">L0</div><div class="name">Manual</div><div class="barbox"><div class="bar" style="--h:3%"></div></div><div class="you">You do every step</div></div>
+      <div class="lv" data-l="1"><div class="code">L1</div><div class="name">Suggest</div><div class="barbox"><div class="bar" style="--h:20%"></div></div><div class="you">You approve each change</div></div>
+      <div class="lv" data-l="2" data-dial><div class="code">L2</div><div class="name">Supervised</div><div class="barbox"><div class="bar" style="--h:45%"></div></div><div class="you">You watch; anything unusual comes to you</div></div>
+      <div class="lv" data-l="3" data-dial><div class="code">L3</div><div class="name">Conditional</div><div class="barbox"><div class="bar" style="--h:68%"></div></div><div class="you">Its questions and risky steps come to you</div></div>
+      <div class="lv" data-l="4" data-dial><div class="code">L4</div><div class="name">Calibrated</div><div class="barbox"><div class="bar" style="--h:86%"></div></div><div class="you">About 1 job in 10 comes to you, with the error rate of the rest</div></div>
+      <div class="lv" data-l="5"><div class="code">L5</div><div class="name">Full</div><div class="barbox"><div class="bar" style="--h:100%"></div></div><div class="you">Not offered: some actions cannot be undone</div></div>
+    </div>
+    <div class="axis label">Bar height: how much of the work the agent does alone</div>
+    <div class="always"><span class="label">Always comes to you, at every level</span><p>Publishing, deleting outside temp folders, force-pushing, deleting cloud resources, installers from the internet.</p></div>
+  </div>
+  <table class="ltable">
+    <thead><tr><th class="label">Level</th><th class="label">What still comes to you</th><th class="label ex">Example</th></tr></thead>
+    <tbody>
+      <tr><td><b>L0</b>Manual</td><td>Every step</td><td class="ex">A test fails. You read the trace and fix it yourself.</td></tr>
+      <tr><td><b>L1</b>Suggest</td><td>Every edit and every command</td><td class="ex">The agent proposes a fix for the failing test; you approve each edit and each test run.</td></tr>
+      <tr><td><b>L2</b>Supervised</td><td>Anything unusual</td><td class="ex">The agent edits your website while you keep the preview open and stop it when it drifts.</td></tr>
+      <tr><td><b>L3</b>Conditional</td><td>Its questions, risky steps, the jobs Caliper flags</td><td class="ex">The agent runs a data analysis on its own and comes back only to ask which outlier rule you want.</td></tr>
+      <tr class="l4"><td><b>L4</b>Calibrated</td><td>About 1 job in 10 or 20, the ones most likely wrong, and the measured error rate of the rest</td><td class="ex">A day of fixing tests, site edits and a data clean-up: you look at about one in ten and see how many of the others you later called wrong.</td></tr>
+      <tr class="l5"><td><b>L5</b>Full</td><td>Nothing</td><td class="ex">Not offered. Some actions cannot be taken back.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="l4"><div class="l4grid"><div>
+  <h2>L4 is not "auto-approve everything".</h2>
+  <p class="intro">Auto-approve never stops and never tells you how often it was wrong. L4 has three things it lacks.</p><p class="note">Coming, off by default: hands-free mode would answer an agent's low-risk questions with "go ahead with your recommendation". It never answers questions that would publish, send or delete, and it approves no commands.</p></div>
+  <div class="three">
+    <div><h3>A stated budget.</h3><p>"Bring me in on about 1 job in 10." Caliper adjusts as you work so the long-run share stays there, even when your work changes.</p></div>
+    <div><h3>A ranked choice.</h3><p>The jobs that come to you are the ones it scores most likely to be wrong, not a random sample.</p></div>
+    <div><h3>A visible price.</h3><p>Of the jobs it ran without you, how many you later called wrong, with a 90% interval, per agent and kind of work.</p></div>
+  </div>
+</div>
+</section>
+
+<section id="dial">
+  <h2>One dial: how often you get pulled in.</h2>
+  <p class="intro">Questions the agent asks you, and the times you step in, already use part of the budget. Caliper spends the rest on the jobs it ranks most likely to be wrong.</p>
+  <div class="dial">
+    <div class="dleft">
+      <div class="dtop">
+      <div class="label" id="stops-label">Bring me in on</div>
+      <div class="stops" role="group" aria-labelledby="stops-label">
+        <button type="button" data-n="1">Every job</button>
+        <button type="button" data-n="3">1 in 3</button>
+        <button type="button" data-n="5">1 in 5</button>
+        <button type="button" data-n="10" aria-pressed="true">1 in 10</button>
+        <button type="button" data-n="20">1 in 20</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div class="lvname" id="r-level"><b>L4</b>Calibrated</div>
+        <p class="big" id="r-see">Of 100 jobs, about 10 come to you.</p>
+        <p id="r-rest">The other 90 run without you. Caliper counts how many of those you later call wrong and shows that rate with a 90% interval, so you can tell whether the time you save is worth it.</p>
+      </div>
+      </div>
+      <div class="counts">
+        <div class="label">What counts toward the dial</div>
+        <ul><li>The agent stops to ask you something</li><li>You step in: stop it, or write while it works</li><li>Caliper flags a finished job to check</li><li>An always-ask action, such as publishing</li></ul>
+      </div>
+    </div>
+    <div class="dright">
+      <div class="grid100" id="grid" aria-hidden="true"></div>
+      <div class="legend"><span class="g">Comes to you</span><span>Runs on its own</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How it works, in three steps.</h2>
+  <div class="steps">
+    <div><h3><span class="n">1</span>Watch, read-only.</h3><p>Claude Code and Codex logs on this computer, split into jobs of 3 to 7 plain stages. You see each job's stages and their health, not a yes/no per shell command.</p></div>
+    <div><h3><span class="n">2</span>Rank, and keep to your share.</h3><p>A small model scores how likely each job is to be wrong. Caliper flags the top share and adjusts that share online so it tracks your dial.</p></div>
+    <div><h3><span class="n">3</span>Measure, and learn.</h3><p>Your next message labels the job. Corrections become lessons, and a lesson is kept only if the jobs it fires on really do go wrong more often.</p></div>
+  </div>
+  <div class="math">
+    <div class="label">For the statistically minded</div>
+    <p>The unit is the job. The score is a logistic regression over agent and model, kind of work, stages, files, failures and whether they were fixed, duration, project and past lessons (standard library only). The flag share is adapted online in the style of adaptive conformal inference (Gibbs and Candès, 2021). The error rate among jobs that ran alone is measured prequentially, each job judged only by what came before it, with a 90% interval. Lessons run silently on new and past jobs first and are retired if they catch nothing.</p>
+  </div>
+</section>
+
+<section id="proof">
+  <h2>What has been measured.</h2>
+  <p class="intro">On a public set of 213 AI-made hardware designs: asked to keep the error among what it passes alone under 10%, Caliper passed about two thirds of the designs, and 3.2% of those were wrong. Without it, 11.3% were wrong. We have no public numbers on everyday agent jobs yet.</p>
+  <div class="split">
+    <div>
+      <div class="label">Hardware designs, public Omninvent set, 2026-12-17</div>
+      <p class="intro" style="font-size:1rem">How to read the table: "allowed" is the error you accept among designs passed without a human; "passed alone" is the share Caliper could pass; "actual error" is measured on held-out designs; "over limit" counts the random splits, of 200, where the actual error went over.</p>
+    </div>
+    <div>
+      <div class="tablewrap"><table class="bench">
+        <thead><tr><th class="label">Allowed</th><th class="label">Passed alone</th><th class="label">Actual error</th><th class="label">Over limit</th></tr></thead>
+        <tbody>
+          <tr><td>5%</td><td>4%</td><td>5.2%</td><td>8 of 200</td></tr>
+          <tr><td>10%</td><td>64%</td><td>3.2%</td><td>3 of 200</td></tr>
+          <tr><td>20%</td><td>98%</td><td>11.0%</td><td>0 of 200</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">At 10%, it passes about two thirds of the designs and only 3.2% of those are wrong. Small set; the 5% row passes very little and slightly exceeds 5% on average. At 1% and 2% there are too few labels to let anything through. <code class="mono">caliper bench omninvent</code> reproduces it.</p>
+    </div>
+  </div>
+</section>
+
+<section id="local">
+  <h2>Runs on your computer. Nothing is uploaded.</h2>
+  <div class="split">
+  <ul class="plain" style="margin-top:0">
+    <li>Reads <code>~/.claude/projects</code> and Codex sessions read-only. Keys and tokens are redacted before anything is kept or shown.</li>
+    <li>Writes only to <code>~/.caliper/</code>: your settings, derived job records and lessons.</li>
+    <li>The console uses no cloud tokens. An optional local model, sized to your machine by <code>caliper doctor</code>, names stages and reads unclear replies.</li>
+    <li>Never edits your <code>AGENTS.md</code> or <code>CLAUDE.md</code>. Kept lessons are offered as a diff you apply yourself.</li>
+  </ul>
+  <div>
+    <div class="label">Optional local judge, picked by <code class="mono">caliper doctor</code></div>
+    <div class="tablewrap"><table class="bench">
+      <thead><tr><th class="label">Memory</th><th class="label">Model (Ollama)</th><th class="label">Download</th></tr></thead>
+      <tbody>
+        <tr><td>up to 16 GB</td><td>qwen3:4b-instruct</td><td>2.6 GB</td></tr>
+        <tr><td>24–40 GB</td><td>qwen3:14b</td><td>9 GB</td></tr>
+        <tr><td>48–63 GB</td><td>qwen3:30b-instruct</td><td>19 GB</td></tr>
+        <tr><td>64–127 GB</td><td>qwen4:35b-a3b</td><td>37 GB</td></tr>
+        <tr><td>128 GB+</td><td>qwen4:35b-a3b-bf16</td><td>114 GB</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Any OpenAI-compatible server works instead (vLLM, LM Studio, a DeepSeek cluster). Without a model, Caliper works on its rules. In a lab, run the agent, Caliper and the judge on the same machine; every job keeps a record of whether a person was brought in and how they judged it.</p>
+  </div>
+  </div>
+</section>
+
+<footer>
+  <span>Caliper by MorphMind. Research preview, MorphMind Research License: free for research and non-commercial use.</span>
+  <span class="flinks"><a href="https://github.com/AIScientists-Dev/Caliper#readme">Docs</a><a href="https://github.com/AIScientists-Dev/Caliper/blob/main/LICENSE">License</a><a href="https://morphmind.ai">MorphMind</a><a href="https://github.com/AIScientists-Dev/Caliper">GitHub</a></span>
+</footer>
+</div>
+
+<script>
+(() => {
+  const grid = document.getElementById("grid");
+  const cells = [];
+  for (let i = 0; i < 100; i++) { const c = document.createElement("i"); grid.appendChild(c); cells.push(c); }
+  // A fixed scatter so the marked jobs do not bunch at the top.
+  const order = Array.from({ length: 100 }, (_, i) => i);
+  let seed = 7;
+  for (let i = 99; i > 0; i--) { seed = (seed * 1103515245 + 12345) % 2147483648; const j = seed % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  const LEVELS = { 1: ["L2", "Supervised", 2], 3: ["L3", "Conditional", 3], 5: ["L3", "Conditional", 3], 10: ["L4", "Calibrated", 4], 20: ["L4", "Calibrated", 4] };
+  const strip = document.querySelectorAll("#strip .lv");
+  function set(n, quiet) {
+    const k = Math.round(100 / n), rest = 100 - k, [code, name, lv] = LEVELS[n];
+    const marked = new Set(order.slice(0, k));
+    cells.forEach((c, i) => c.classList.toggle("ask", marked.has(i)));
+    document.getElementById("r-level").innerHTML = `<b>${code}</b>${name}`;
+    document.getElementById("r-see").textContent = n === 1
+      ? "All 100 jobs come to you."
+      : `Of 100 jobs, about ${k} come to you.`;
+    document.getElementById("r-rest").textContent = n === 1
+      ? "Nothing runs unchecked, and nothing is saved. This is where to start with a new agent or a new kind of work."
+      : `The other ${rest} run without you. Caliper counts how many of those you later call wrong and shows that rate with a 90% interval, so you can tell whether the time you save is worth it.`;
+    document.querySelectorAll(".stops button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.n) === n)));
+    if (!quiet) strip.forEach((el) => el.classList.toggle("on", Number(el.dataset.l) === lv));
+  }
+  document.querySelector(".stops").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-n]"); if (b) set(Number(b.dataset.n));
+  });
+  set(10, true);
+})();
+</script>
+</body>
+</html>

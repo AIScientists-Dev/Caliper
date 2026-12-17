@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d">
+  <title id="t">Autopilot levels for AI agents, L0 to L5</title>
+  <desc id="d">Six levels from L0 Manual to L5 Full. The bar under each level shows how much of the work the agent does alone. Caliper's dial moves between L2 Supervised and L4 Calibrated. L5 is not offered. A band across all levels lists the actions that always come to you: publishing, deleting outside temp folders, force-pushing, deleting cloud resources and running installers from the internet.</desc>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#ece9e0"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#c3bdae" stroke-width="2"/>
+    </pattern>
+    <style>
+      .mono { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace; }
+      .sans { font-family: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+      .code { font-size: 30px; font-weight: 600; fill: #1c1a15; }
+      .name { font-size: 17px; font-weight: 600; fill: #1c1a15; }
+      .lab  { font-size: 11px; font-weight: 600; letter-spacing: 1.4px; fill: #6a6558; }
+      .you  { font-size: 14.5px; fill: #1c1a15; }
+      .you2 { font-size: 13.5px; fill: #6a6558; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="600" rx="18" fill="#ece9e0"/>
+
+  <!-- heading -->
+  <text x="60" y="62" class="sans" font-size="26" font-weight="600" fill="#1c1a15" letter-spacing="-0.4">Autopilot levels for AI agents</text>
+  <text x="60" y="88" class="mono lab">WHO DOES THE WORK, AND WHAT STILL COMES TO YOU</text>
+
+  <!-- the dial: L2 to L4 -->
+  <text x="690" y="128" text-anchor="middle" class="mono" font-size="12" font-weight="600" letter-spacing="1.4" fill="#2f8f57">THE DIAL: YOU SET IT ANYWHERE FROM L2 TO L4</text>
+  <path d="M430 152 V140 H950 V152" fill="none" stroke="#2f8f57" stroke-width="2"/>
+
+  <!-- column rules -->
+  <g stroke="#d5d0c3" stroke-width="1">
+    <line x1="240" y1="166" x2="240" y2="470"/>
+    <line x1="420" y1="166" x2="420" y2="470"/>
+    <line x1="600" y1="166" x2="600" y2="470"/>
+    <line x1="780" y1="166" x2="780" y2="470"/>
+    <line x1="960" y1="166" x2="960" y2="470"/>
+  </g>
+
+  <!-- level codes and names -->
+  <g class="mono code">
+    <text x="70" y="200">L0</text><text x="250" y="200">L1</text><text x="430" y="200">L2</text>
+    <text x="610" y="200">L3</text><text x="790" y="200" fill="#2f8f57">L4</text><text x="970" y="200" fill="#9a9484">L5</text>
+  </g>
+  <g class="sans name">
+    <text x="70" y="226">Manual</text><text x="250" y="226">Suggest</text><text x="430" y="226">Supervised</text>
+    <text x="610" y="226">Conditional</text><text x="790" y="226">Calibrated</text><text x="970" y="226" fill="#9a9484">Full</text>
+  </g>
+
+  <!-- staircase: how much the agent does alone (baseline y=370) -->
+  <text x="70" y="290" class="mono lab">AGENT ALONE</text>
+  <line x1="70" y1="370" x2="1130" y2="370" stroke="#c3bdae" stroke-width="1"/>
+  <rect x="70"  y="366" width="150" height="4"   fill="#b9b3a3"/>
+  <rect x="250" y="344" width="150" height="26"  fill="#b9b3a3"/>
+  <rect x="430" y="312" width="150" height="58"  fill="#b9b3a3"/>
+  <rect x="610" y="282" width="150" height="88"  fill="#8f8a7c"/>
+  <rect x="790" y="262" width="150" height="108"  fill="#2f8f57"/>
+  <rect x="970" y="252" width="150" height="118" fill="url(#hatch)" stroke="#b9b3a3" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1045" y="316" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="#6a6558">NOT OFFERED</text>
+
+  <!-- what comes to you -->
+  <text x="70" y="404" class="mono lab">COMES TO YOU</text>
+  <g class="sans">
+    <text x="70"  y="430" class="you">Every step</text>
+    <text x="70"  y="452" class="you2">you do the work</text>
+    <text x="250" y="430" class="you">Every change</text>
+    <text x="250" y="452" class="you2">you approve each one</text>
+    <text x="430" y="430" class="you">Anything unusual</text>
+    <text x="430" y="452" class="you2">you watch it work</text>
+    <text x="610" y="430" class="you">Its questions, plus</text>
+    <text x="610" y="452" class="you2">risky steps it flags</text>
+    <text x="790" y="430" class="you">About 1 job in 10</text>
+    <text x="790" y="452" class="you2">its error rate, shown</text>
+    <text x="970" y="430" class="you" fill="#6a6558">Nothing</text>
+    <text x="970" y="452" class="you2">never, by design</text>
+  </g>
+
+  <!-- always band -->
+  <rect x="60" y="490" width="1080" height="72" rx="10" fill="#1c1a15"/>
+  <text x="86" y="520" class="mono" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="#8fd8ab">ALWAYS COMES TO YOU, AT EVERY LEVEL</text>
+  <text x="86" y="545" class="sans" font-size="15" fill="#ece9e0">Publishing  ·  deleting outside temp folders  ·  force-pushing  ·  deleting cloud resources  ·  installers from the internet</text>
+</svg>
