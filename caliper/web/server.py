@@ -6,7 +6,8 @@ Everything is configured by environment variables, so the SAME code runs locally
   CALIPER_WORKSPACE   confined write directory (all outputs/temp live here)
   CALIPER_DATA_ROOT   read-only root the data browser/search is limited to
   CALIPER_PACK        domain pack to load (default: bio)
-  CALIPER_PROVIDER    llm provider (anthropic | openai | mock)
+  CALIPER_PROVIDER    llm provider (anthropic | openai | local | mock); local reads
+                      CALIPER_LLM_URL / CALIPER_LLM_MODEL (default: Ollama on 127.0.0.1)
   ANTHROPIC_API_KEY   (server-side only; never sent to the browser)
   CALIPER_WEB_PASSWORD  if set, the UI requires this password (else dev-open)
 

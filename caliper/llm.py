@@ -1,10 +1,13 @@
 """LLM clients — provider-agnostic.
 
 Use `make_llm(provider=...)` everywhere; the concrete classes are an implementation
-detail. Supported providers: "anthropic" (default), "openai", "mock" (offline).
+detail. Supported providers: "anthropic" (default), "openai", "local" (any
+OpenAI-compatible server on your own machine or network: Ollama, vLLM, LM Studio),
+"mock" (offline).
 """
 from __future__ import annotations
 
+import json as _json
 import os
 import time
 from typing import Optional
@@ -113,9 +116,55 @@ class OpenAILLM(BaseLLM):
         return _retry(_do)
 
 
-# --- Offline deterministic stand-in -------------------------------------------------
+class LocalLLM(BaseLLM):
+    """Any OpenAI-compatible endpoint you run yourself, so data never leaves the lab.
 
-import json as _json
+    Env (same shape as the console's CALIPER_JUDGE_*):
+      CALIPER_LLM_URL    base URL, default http://127.0.0.1:11434/v1 (Ollama)
+      CALIPER_LLM_MODEL  model name; default is the one `caliper doctor` suggests for this machine
+      CALIPER_LLM_KEY    optional API key, sent only to that URL
+    Uses only the standard library.
+    """
+    name = "local"
+
+    def __init__(self, model: Optional[str] = None, url: Optional[str] = None,
+                 api_key: Optional[str] = None, max_tokens: int = 8000,
+                 timeout: float = 600.0):  # first call may load the model from disk
+        self.url = (url or os.environ.get("CALIPER_LLM_URL") or "http://127.0.0.1:11434/v1").rstrip("/")
+        model = model or os.environ.get("CALIPER_LLM_MODEL")
+        if not model or model == "auto":
+            from .console.risk import pick_model
+            model = pick_model()["model"]
+        self.model = model
+        self.key = api_key or os.environ.get("CALIPER_LLM_KEY") or ""
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+
+    def complete(self, prompt: str, system: Optional[str] = None) -> str:
+        import urllib.error
+        import urllib.request
+        body = {"model": self.model, "max_tokens": self.max_tokens,
+                "messages": [{"role": "system", "content": system or _DEFAULT_SYSTEM},
+                             {"role": "user", "content": prompt}]}
+
+        def _do():
+            req = urllib.request.Request(self.url + "/chat/completions", data=_json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            if self.key:
+                req.add_header("Authorization", "Bearer " + self.key)
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    data = _json.loads(r.read().decode())
+            except urllib.error.HTTPError as e:
+                raise RuntimeError(f"{e.code} from {self.url}: {e.read().decode(errors='replace')[:300]}") from e
+            except urllib.error.URLError as e:
+                raise RuntimeError(f"connection to {self.url} failed ({e.reason}). Is the model server "
+                                   f"running? For Ollama: ollama serve; ollama pull {self.model}") from e
+            return data["choices"][0]["message"]["content"] or ""
+        return _retry(_do)
+
+
+# --- Offline deterministic stand-in -------------------------------------------------
 
 _MOCK_CODE = '''import os, json, math
 try:
@@ -190,6 +239,8 @@ def make_llm(provider: Optional[str] = None, model: Optional[str] = None, **kw) 
         return AnthropicLLM(model=model, **kw)
     if provider == "openai":
         return OpenAILLM(model=model, **kw)
+    if provider == "local":
+        return LocalLLM(model=model, **kw)
     if provider == "mock":
         return MockLLM()
-    raise ValueError(f"Unknown provider {provider!r}; use anthropic | openai | mock")
+    raise ValueError(f"Unknown provider {provider!r}; use anthropic | openai | local | mock")

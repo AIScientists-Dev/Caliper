@@ -4,7 +4,9 @@ Runs offline with MockLLM by default (no API key, no heavy tools needed) so anyo
 can `python examples/bio_demo.py` and see the full loop:
   plan -> execute -> trust score -> calibrated gate -> accept/escalate.
 
-Set CALIPER_REAL=1 (with ANTHROPIC_API_KEY) to drive it with a live model instead.
+To drive it with a real model, set CALIPER_PROVIDER:
+  CALIPER_PROVIDER=local      a model on your own machine (Ollama by default; see CALIPER_LLM_URL)
+  CALIPER_PROVIDER=anthropic  or openai, with the matching API key
 """
 import os
 
@@ -16,9 +18,9 @@ HERE = os.path.dirname(__file__)
 def main():
     pack = load_pack("bio")
 
-    # Offline by default. Set CALIPER_REAL=1 and CALIPER_PROVIDER=anthropic|openai
-    # to drive it with a live model.
-    provider = "mock" if os.environ.get("CALIPER_REAL") != "1" else None
+    # Offline by default; CALIPER_PROVIDER (or the older CALIPER_REAL=1) picks a real model.
+    real = os.environ.get("CALIPER_PROVIDER") or os.environ.get("CALIPER_REAL") == "1"
+    provider = None if real else "mock"
     llm = make_llm(provider=provider)
     print(f"LLM provider: {llm.name}"
           + (f" / {getattr(llm, 'model', '')}" if llm.name != "mock" else " (offline)"))
