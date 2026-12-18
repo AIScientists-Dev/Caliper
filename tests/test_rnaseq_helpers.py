@@ -31,7 +31,10 @@ def test_volcano_and_heatmap(tmp_path):
                         "padj": rng.uniform(1e-12, 1, 300)}, index=genes)
     counts = pd.DataFrame(rng.poisson(100, (300, 4)), index=genes, columns=["a", "b", "c", "d"])
     samples = pd.DataFrame({"cond": ["x", "y", "x", "y"]}, index=counts.columns)
-    v = cr.volcano(res, str(tmp_path / "v.png"), gene_names={"g1": "ONE"})
+    sym = tmp_path / "sym.csv"
+    sym.write_text("gene_id,symbol\ng1,ONE\ng2,\n")
+    assert cr.symbols(str(sym)) == {"g1": "ONE"}
+    v = cr.volcano(res, str(tmp_path / "v.png"), gene_names=str(sym))
     h = cr.heatmap(counts, genes[:20], str(tmp_path / "h.png"), samples=samples, group="cond")
     assert os.path.getsize(v) > 10_000 and os.path.getsize(h) > 10_000
 

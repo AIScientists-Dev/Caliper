@@ -46,7 +46,9 @@ PACKS: Dict[str, dict] = {
             "pandas table indexed by gene, sorted by padj, columns baseMean, log2FoldChange, "
             "lfcSE, stat, pvalue, padj). Figures: `cr.volcano(res, 'volcano.png', title=...)` and "
             "`cr.heatmap(counts, genes, 'heatmap.png', samples=samples, group='condition')`; both "
-            "accept gene_names={id: symbol} and return the PNG path."
+            "return the PNG path. When a gene-symbol table is given, pass it as gene_names=<its path> "
+            "to both (and use cr.symbols(path) for tables) so people read gene names, not Ensembl IDs. "
+            "Give heatmap the sample table and the condition column so samples are grouped."
         ),
     },
     "chipseq": {

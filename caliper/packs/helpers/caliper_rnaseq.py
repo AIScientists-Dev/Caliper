@@ -42,6 +42,21 @@ write.csv(out, a[7])
 """
 
 
+def symbols(x) -> dict:
+    """{gene id: symbol} from a dict, a Series, or a two-column table (id, symbol) on disk."""
+    if x is None:
+        return {}
+    if isinstance(x, dict):
+        return x
+    if isinstance(x, pd.Series):
+        return x.dropna().astype(str).to_dict()
+    t = x if isinstance(x, pd.DataFrame) else pd.read_csv(x, sep="\t" if str(x).endswith((".tsv", ".txt")) else ",")
+    if t.shape[1] < 2:
+        t = t.reset_index()
+    t = t.dropna(subset=[t.columns[1]])
+    return dict(zip(t.iloc[:, 0].astype(str), t.iloc[:, 1].astype(str)))
+
+
 def _read_table(x) -> pd.DataFrame:
     if isinstance(x, pd.DataFrame):
         return x
@@ -101,7 +116,7 @@ def volcano(res: pd.DataFrame, path: str = "volcano.png", padj: float = 0.05, lf
             label: int = 12, title: str = "Differential expression", gene_names=None) -> str:
     """Volcano plot of a DESeq2-style table (log2FoldChange, padj). Labels the top genes.
 
-    gene_names: optional dict or Series mapping the table's index (e.g. Ensembl IDs) to symbols.
+    gene_names: dict, Series or path to an (id, symbol) table, to label by symbol not Ensembl ID.
     """
     import matplotlib
     matplotlib.use("Agg")
@@ -121,10 +136,13 @@ def volcano(res: pd.DataFrame, path: str = "volcano.png", padj: float = 0.05, lf
     for x in (-lfc, lfc):
         ax.axvline(x, color=_INK, lw=.5, ls=(0, (3, 3)), alpha=.5)
     ax.axhline(-np.log10(padj), color=_INK, lw=.5, ls=(0, (3, 3)), alpha=.5)
-    names = gene_names if gene_names is not None else {}
+    names = symbols(gene_names)
     # label the most significant genes on each side, pushed apart so names never overlap
     picks = pd.concat([d[up].sort_values("padj").head((label + 1) // 2),
                        d[dn].sort_values("padj").head(label // 2)])
+    if len(picks):   # room for the name columns at both sides
+        lo, hi = ax.get_xlim()
+        ax.set_xlim(lo - .35 * (hi - lo) * (dn.sum() > 0), hi + .3 * (hi - lo) * (up.sum() > 0))
     fig.canvas.draw()
     to_px, to_data = ax.transData.transform, ax.transData.inverted().transform
     for side in (1, -1):    # one tidy column of names per side, 14 px apart, with leader lines
@@ -184,7 +202,7 @@ def heatmap(counts, genes, path: str = "heatmap.png", samples=None, group: str =
     cmap = LinearSegmentedColormap.from_list("cal", [_DOWN, "#f4f1ea", _UP])
     fig, ax = plt.subplots(figsize=(1.6 + .42 * len(cols), 1.3 + .2 * len(genes)))
     im = ax.imshow(z.values, aspect="auto", cmap=cmap, vmin=-1.6, vmax=1.6, interpolation="nearest")
-    names = gene_names if gene_names is not None else {}
+    names = symbols(gene_names)
     ax.set_yticks(range(len(genes)))
     ax.set_yticklabels([str(names.get(g, g)) if hasattr(names, "get") else g for g in genes], fontsize=7.5)
     ax.set_xticks(range(len(cols)))
