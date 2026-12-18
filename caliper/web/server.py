@@ -132,7 +132,7 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-app = FastAPI(title="Caliper")
+app = FastAPI(title="Caliper", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 def _auth_configured() -> bool:
