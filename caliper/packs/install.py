@@ -42,9 +42,27 @@ PACKS: Dict[str, dict] = {
             ["bedGraphToBigWig"],
         ],
     },
+    "biostats": {
+        "title": "Biostatistics: survival, Cox, subgroups, Table 1, CONSORT",
+        "recipe": "biostats.yml",
+        "download": "about 0.4 GB to download, about 1.2 GB on disk",
+        "checks": [
+            ["python", "-c", "import lifelines, statsmodels, matplotlib; "
+                             "print('lifelines', lifelines.__version__)"],
+            ["R", "--version"],
+            ["Rscript", "-e", "suppressMessages(library(survival));"
+                              "cat('survival', as.character(packageVersion('survival')))"],
+        ],
+        "environment": (
+            "The biostats pack is installed: lifelines, statsmodels and matplotlib are available "
+            "and Rscript has the survival package. For trial analyses use `import caliper_biostats "
+            "as cb` and print results with cb.emit(...): cb.km, cb.cox, cb.compare_arms, "
+            "cb.subgroups, cb.table1, cb.consort, cb.trial_report (signatures in the pack list). "
+            "Each returns a verdict saying whether a statistician should review it; keep it."
+        ),
+    },
 }
 COMING = {
-    "biostats": "Biostatistics: survival, mixed models, power analysis",
     "hardware": "Lab hardware: instrument logs and run checks",
 }
 MICROMAMBA_HINT = ('No conda-style package manager found. Get micromamba (one file, no admin rights):\n'
@@ -207,7 +225,7 @@ def cmd_doctor(args, run=subprocess.run) -> int:
 
 
 def add_parser(sub) -> None:
-    pp = sub.add_parser("pack", help="install ready-made tool packs for a field (rnaseq, chipseq)")
+    pp = sub.add_parser("pack", help="install ready-made tool packs for a field (rnaseq, chipseq, biostats)")
     ps = pp.add_subparsers(dest="pack_cmd")
     pl = ps.add_parser("list", help="show available packs")
     pl.set_defaults(func=cmd_list)

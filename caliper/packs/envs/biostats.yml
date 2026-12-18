@@ -1,0 +1,25 @@
+# Caliper biostats pack: the conda recipe behind `caliper pack install biostats`.
+#
+# The installer creates an isolated env from this file in ~/.caliper/packs/biostats
+# (no admin rights). By hand: micromamba create -p ~/.caliper/packs/biostats -f <this file>
+# Everything here is under a permissive or copyleft-free-to-use licence (MIT, BSD, PSF,
+# GPL for R itself); nothing is downloaded at analysis time.
+name: caliper-biostats
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  # --- survival and models (Python) ---
+  - lifelines           # Kaplan-Meier, log-rank, Cox, Schoenfeld test (MIT)
+  - statsmodels         # proportions, CIs, regression (BSD)
+  - scipy
+  - numpy
+  - pandas
+  # --- figures ---
+  - matplotlib
+  # --- R reference implementation, for cross-checks ---
+  - r-base
+  - r-survival          # survfit, survdiff, coxph, cox.zph
+  # --- glue ---
+  - pyyaml
+  - pip

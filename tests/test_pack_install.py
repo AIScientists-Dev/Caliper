@@ -44,7 +44,7 @@ def test_list_shows_ready_and_coming(capsys):
     main(["pack", "list"])
     out = capsys.readouterr().out
     assert "rnaseq" in out and "chipseq" in out
-    assert "biostats" in out and "hardware" in out and out.count("[coming]") == 2
+    assert "biostats" in out and "hardware" in out and out.count("[coming]") == 1
 
 
 def test_recipes_parse():
@@ -101,7 +101,7 @@ def test_doctor_flags_missing_tool(capsys):
 
 
 def test_unknown_and_coming(capsys):
-    assert pk.cmd_install(_args("biostats"), run=FakeRun(), which=lambda m: None) == 2
+    assert pk.cmd_install(_args("hardware"), run=FakeRun(), which=lambda m: None) == 2
     assert "not ready yet" in capsys.readouterr().out
 
 

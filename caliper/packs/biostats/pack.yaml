@@ -1,0 +1,68 @@
+name: biostats
+description: >
+  Clinical and biostatistics analysis of trial data, run locally: survival (Kaplan-Meier
+  with number at risk, log-rank, Cox), two-arm efficacy, subgroups with a forest plot,
+  baseline "Table 1", and a CONSORT flow diagram. Every caliper.packs.biostats function
+  returns a dict with headline, result, facts and a verdict ("ok" or "review" with plain
+  reasons: proportional hazards violated, too few events, multiplicity, small cells,
+  missing data). Print it with emit(result) so the CALIPER_RESULT line carries the
+  verdict; pass out="<name>.png" to get a house-style figure. Text columns are fine as
+  arms/factors; numbers are used as numbers.
+status: active
+tools:
+  - name: km
+    when_to_use: Time-to-event outcome by arm or group. Kaplan-Meier curves with a number-at-risk table, medians with CIs, log-rank test, and for two groups the hazard ratio with a proportional-hazards check.
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "lifelines 0.30"
+    invocation: "from caliper.packs.biostats import km, emit; emit(km(df, 'time', 'event', 'arm', order=['Control','Treatment'], out='km.png', time_scale=1/365.25, time_label='Years', time_unit='years'))"
+    inputs: "table with time, event (1=event, 0=censored), group"
+    outputs: "medians, log-rank p, HR (95% CI), figure, verdict"
+  - name: cox
+    when_to_use: Adjusted hazard ratios. Cox proportional-hazards model with 95% CIs, per-term proportional-hazards (Schoenfeld) test, events-per-term and missing-data checks, forest-style figure.
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "lifelines 0.30"
+    invocation: "from caliper.packs.biostats import cox, emit; emit(cox(df, 'time', 'event', ['arm','age','stage'], ref={'arm':'Control'}, per={'age':10}, out='cox.png'))"
+    inputs: "table with time, event, covariates (text columns are dummy-coded against ref)"
+    outputs: "HR per term, PH test p per term, concordance, figure, verdict"
+  - name: compare_arms
+    when_to_use: Two-arm efficacy on a binary outcome (risk difference, risk ratio, odds ratio; chi-square or Fisher) or a continuous one (Welch difference in means plus a rank test). Can build 'event by a fixed time' from survival data and counts who had to be dropped.
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "statsmodels 0.14+"
+    invocation: "from caliper.packs.biostats import compare_arms, emit; emit(compare_arms(df, 'arm', ['Control','Treatment'], outcome='responded', kind='binary', out='arms.png'))"
+    inputs: "table with arm and outcome (or time/event/horizon)"
+    outputs: "effect sizes with 95% CI, p, figure, verdict"
+  - name: subgroups
+    when_to_use: Does the treatment effect differ by patient subgroup? Hazard ratio within each subgroup, likelihood-ratio interaction test per factor with Holm correction, forest plot; flags multiplicity and thin subgroups.
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "lifelines 0.30"
+    invocation: "from caliper.packs.biostats import subgroups, emit; emit(subgroups(df, 'time', 'event', 'arm', ['Control','Treatment'], {'Sex': 'sex', 'Age': ('age', [65], ['Under 65', '65+'])}, out='forest.png'))"
+    inputs: "table with time, event, arm, subgroup columns"
+    outputs: "HR per subgroup, interaction p (raw and Holm), forest plot, verdict"
+  - name: table1
+    when_to_use: Baseline characteristics by arm ("Table 1") as HTML and PNG. Mean (SD) or median [IQR] for numbers, n (%) for categories, missing counts, standardised mean differences; no p-values (CONSORT).
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "pandas 2"
+    invocation: "from caliper.packs.biostats import table1, emit; emit(table1(df, 'arm', ['Control','Treatment'], {'age':'Age, years','sex':'Sex'}, out_html='table1.html', out_png='table1.png'))"
+    inputs: "table with arm and baseline columns"
+    outputs: "table (HTML, PNG), SMDs, verdict"
+  - name: consort
+    when_to_use: CONSORT-style participant flow diagram from counts (assessed, excluded with reasons, randomised, per-arm allocation, follow-up, analysis). Checks the counts add up and flags heavy or unequal loss to follow-up.
+    install: "python -m pip install matplotlib"
+    version: "matplotlib 3.8+"
+    invocation: "from caliper.packs.biostats import consort, emit; emit(consort({'assessed':800,'excluded':{'Not eligible':80},'randomised':720,'arms':[{'name':'Drug','allocated':360,'followup_lines':{'Lost to follow-up':6},'analysed':354}, ...]}, out='consort.png'))"
+    inputs: "counts dict"
+    outputs: "diagram, consistency checks, verdict"
+  - name: trial_report
+    when_to_use: The whole package at once (Table 1, KM, Cox, two-arm, subgroups, CONSORT) into one folder, with one merged verdict listing which parts need a statistician.
+    install: "python -m pip install lifelines statsmodels matplotlib pandas"
+    version: "caliper biostats 0.1"
+    invocation: "from caliper.packs.biostats import trial_report; r = trial_report(df, 'time', 'event', 'arm', ['Control','Treatment'], out_dir='report', baseline={...}, covariates=[...], subgroup_factors={...})"
+    inputs: "trial table"
+    outputs: "folder of figures + merged verdict"
+  - name: r-survival
+    when_to_use: Cross-check in R (survfit, survdiff, coxph, cox.zph), the reference implementation most journals expect. On PATH after `caliper pack install biostats`.
+    install: "caliper pack install biostats --yes"
+    version: "3.5+"
+    invocation: "Rscript -e 'library(survival); print(coxph(Surv(time, status) ~ arm, data = read.csv(\"x.csv\")))'"
+    inputs: "CSV"
+    outputs: "printed model"

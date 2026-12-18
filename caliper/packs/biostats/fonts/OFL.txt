@@ -1,0 +1,11 @@
+Caliper Sans (CaliperSans-Regular.ttf, CaliperSans-SemiBold.ttf)
+
+Static weight instances (400 and 600) made with fontTools from the IBM Plex Sans variable
+font that Caliper's console already ships (caliper/console/static/fonts/plex-sans-var.woff2).
+Renamed because the original reserves the font name "Plex".
+
+Original: IBM Plex Sans, Copyright 2019 IBM Corp. (as stated in the font files) with Reserved Font Name "Plex".
+https://github.com/IBM/plex
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The license text is available with a FAQ at: https://openfontlicense.org
