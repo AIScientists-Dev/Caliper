@@ -231,7 +231,11 @@ class CaliperAgent:
         # tool, or crash on the last step after an earlier step already printed a partial
         # result. Show them the failure and ask for a single fixed script.
         if (not answer or last_failed) and self.repair:
-            fixed = self._repair(task, data_files, stdout)
+            try:
+                fixed = self._repair(task, data_files, stdout)
+            except Exception as e:  # noqa: BLE001  -- a failed retry must not lose the run
+                stdout += f"\n[repair attempt failed: {e}]"
+                fixed = None
             if fixed is not None:
                 steps.append(fixed)
                 emit({"type": "step", "tool": fixed.tool, "rationale": fixed.rationale})
