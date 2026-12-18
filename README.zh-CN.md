@@ -114,7 +114,7 @@ Qwen4 目前要用 Ollama 跑，vLLM 和 Transformers 还加载不了 `qwen4_moe
 
 ## 领域包
 
-编程 AI（Claude Code、Codex 命令行和桌面版）已可用；基因组的 RNA-seq（`caliper pack install rnaseq`）和 ChIP-seq（`chipseq`）是研究原型，见[给生物学家](#给生物学家)；硬件设计（Omninvent）有下面的测评，控制台包即将推出；生物统计、实验仪器（Opentrons、SiLA 2）、其他个人 AI 助手即将推出。
+编程 AI（Claude Code、Codex 命令行和桌面版）已可用；基因组的 RNA-seq（`caliper pack install rnaseq`）和 ChIP-seq（`chipseq`）是研究原型，见[给生物学家](#给生物学家)；生物统计（`biostats`：生存分析、Cox、亚组、基线表）是研究原型，见[给临床统计师](#给临床统计师)；硬件设计（Omninvent）有下面的测评，控制台包即将推出；实验仪器（Opentrons、SiLA 2）、其他个人 AI 助手即将推出。
 
 ## 测评
 
@@ -139,7 +139,7 @@ Caliper 跑在 AI 助手所在的那台机器上，必须留在实验室里的�
 - 在实验室机器上跑 AI 助手（Codex 命令行接本地模型，或 Claude Code），同一台机器上运行 `caliper console`。
 - 评判模型也放在本地：`caliper doctor` 读机器内存，推荐一档 Qwen，从笔记本到 128 GB 工作站都有；也可以接你已有的任何兼容 OpenAI 接口的服务（vLLM、LM Studio、DeepSeek 集群）。
 - 每件活都在 `~/.caliper/` 下留记录：有没有叫人来看，人怎么判断的。密钥和令牌在保存前打码。
-- 面向实验室的领域包见上面的[领域包](#领域包)。RNA-seq 和 ChIP-seq 现在就能装（见下一节）；生物统计和实验仪器（Opentrons、SiLA 2）即将推出。
+- 面向实验室的领域包见上面的[领域包](#领域包)。RNA-seq、ChIP-seq 和生物统计现在就能装（见下面两节）；实验仪器（Opentrons、SiLA 2）即将推出。
 
 这个仓库里还有控制台之前的一个研究原型：给基因组分析流程用的数据分析 AI，带"放行还是问人"的校准关口、网页端和实验室服务器包。说明在 [`docs/SCIENCE.md`](docs/SCIENCE.md)（英文）。
 
@@ -159,6 +159,61 @@ CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # 对话页面�
 
 `caliper pack install` 需要 micromamba、mamba 或 conda；一个都没有时，它会给出安装 micromamba 的一行命令。想在自己的服务器上由我们协助部署，可以在 https://caliper.morphmind.ai/#pilot 申请免费试点。
 
+### 一次真实运行
+
+![caliper pack install rnaseq 和工具检查](docs/img/rnaseq-pack-install.gif)
+
+在一台租用的 Linux 服务器上真实运行 `caliper pack install rnaseq`（2026-12-17）：下载 903 MB，用时 51 秒，12 个工具全部能用。GIF 里做了删减："Linking" 行每 25 行只显示 1 行。
+
+![对话页面回答 airway 数据的问题](docs/img/rnaseq-chat.gif)
+
+一次真实运行时的对话页面：提问、计划、DESeq2 步骤，然后是带可信度分数和图的回答。模型：Qwen4 35B-A3B，用 Ollama 跑在同一台服务器上（一块 NVIDIA L40S GPU）。整个过程用了约 2 分 20 秒，GIF 跳过了等待的部分。
+
+<img src="docs/img/rnaseq-volcano.png" width="49%" alt="火山图：地塞米松处理对未处理"> <img src="docs/img/rnaseq-heatmap.png" width="40%" alt="前 20 个基因的热图">
+
+这次运行里分析 AI 用领域包的画图工具画出的火山图和热图。它直接比较了处理组和未处理组，没有考虑每个样本来自哪位供体（DESeq2 设计 `~ dex`），并在回答里说明了这一点。它的数字和我们手动用同一设计跑 DESeq2 的结果一致：校正后 p < 0.05 的基因 2,694 个，其中变化两倍以上的上调 475 个、下调 397 个。
+
+**它答对了多少？** 针对同一份数据问了 8 个问题，每个问题跑一次，和手动跑的 DESeq2 结果核对。放行标准用的是 `examples/bio_demo.py` 里的演示设置（0.62），不是从实验室自己的复核里学出来的。
+
+| 问题 | 对不对 | 关口 |
+|---|---|---|
+| 哪些基因变化最大？画火山图 | 数字对（考虑供体后 4,000 个基因），但基因显示成 Ensembl 编号，没有基因名 | 放行 |
+| 有几个样本，分哪几组？ | 对：8 个样本，4 位供体，处理和未处理 | 放行 |
+| FKBP5 是上调还是下调，变化多少？ | 对：上调约 15 倍 | 放行 |
+| 考虑供体差异，画前 30 个基因的热图 | 对 | 放行 |
+| 校正后 p < 0.05 的基因有多少？ | 没答出来：模型给的计划无法解析，重试时又超出了回复长度 | 交给人 |
+| 样本按处理还是按供体聚在一起？画 PCA | 没答出来：脚本出错，重试超出回复长度 | 交给人 |
+| 下调最明显的基因 | 对 | 放行 |
+| 地塞米松有没有让细胞死亡？ | 结论对（这份数据回答不了），但它错误地说缺少处理分组信息 | 交给人 |
+
+8 个里放行了 5 个，这 5 个都是对的，只是其中一个列的是编号而不是基因名；另外 3 个没答好的都交给了人。当天修复问题之前的几轮结果更差，同一个问题再问一次结果也可能不同。这只是一次小测试，不是正式测评。
+
+数据：`airway` 数据集（Himes 等，PLoS ONE 2014, 9:e99625；GEO GSE52778），来自四位供体的气道平滑肌细胞，分别做了和没做地塞米松处理。计数矩阵取自 Bioconductor 的 `airway` 包（LGPL 许可）。
+
+## 给临床统计师
+
+给它一张试验数据表（每位患者一行：组别、随访时间、是否发生事件、基线特征），用平常的话提问。
+它会做出一份试验报告需要的东西：基线表（Table 1）、带风险人数表的 Kaplan-Meier 曲线、
+log-rank 检验、Cox 风险比、两组疗效比较、亚组森林图和 CONSORT 流程图。每个结果旁边都有
+一个结论："可以直接用"，或者"需要统计师复核"，并写明原因。原因包括比例风险假设不成立、
+事件数太少、做了很多亚组却没有校正，或者两组的差别大于随机分组通常会出现的程度。
+被标出需要复核的结果一律交给人看。
+
+全部在你自己的机器上运行，只用开源工具（lifelines、statsmodels、R 的 survival 包）。
+数字已经在公开试验数据上和 R 的 survival 包核对过：NCCTG 肺癌数据里女性对男性的风险比
+是 0.588，和 R 的结果一致。
+
+```bash
+pip install -e ".[biostats]"
+caliper pack install biostats --yes     # 可选：独立环境，含 R 和 survival，下载 0.6 GB，不需要管理员权限
+python examples/biostats_demo.py        # 离线演示，用公开的 GBSG2 乳腺癌试验数据
+```
+
+![带风险人数表的 Kaplan-Meier 曲线](docs/img/biostats_km.png)
+![亚组森林图，被标为需要复核](docs/img/biostats_forest.png)
+
+两张图都来自 `examples/biostats_demo.py` 在公开 GBSG2 试验数据（686 名患者）上的真实运行，由领域包自己的代码画出，没有用到语言模型。
+
 ## 路线图
 
 在仓库右上角点 Watch > Custom > Releases，下面每一项上线时你会收到通知。
@@ -171,7 +226,7 @@ CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # 对话页面�
 
 ## 现状
 
-研究预览版。已可用：Claude Code 和 Codex（命令行和桌面版）的控制台、旋钮、经验规则、可选的本地评判模型、Omninvent 测评。原型：RNA-seq 和 ChIP-seq 领域包。即将推出：上面其余的领域包和免手动模式。
+研究预览版。已可用：Claude Code 和 Codex（命令行和桌面版）的控制台、旋钮、经验规则、可选的本地评判模型、Omninvent 测评。原型：RNA-seq、ChIP-seq 和生物统计领域包。即将推出：上面其余的领域包和免手动模式。
 
 ## 许可
 

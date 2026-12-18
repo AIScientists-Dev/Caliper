@@ -195,7 +195,7 @@ away, calls fail fast and the console falls back to its rules.
 | Coding agents (Claude Code, Codex CLI and desktop app) | Live |
 | Genomics: RNA-seq (`caliper pack install rnaseq`), ChIP-seq (`chipseq`) | Research prototype, see [For biologists](#for-biologists) |
 | Hardware design (Omninvent) | Benchmark below; console pack coming |
-| Biostatistics | Coming |
+| Biostatistics: survival, Cox, subgroups, Table 1 (`biostats`) | Research prototype, see [For clinical statisticians](#for-clinical-statisticians) |
 | Lab instruments (Opentrons, SiLA 2) | Coming |
 | Other personal agents | Coming, as they open an interface |
 
@@ -235,8 +235,8 @@ stays there. The same setup works for a lab server with a local model:
   server you already run (vLLM, LM Studio, a DeepSeek cluster).
 - Every job keeps a record under `~/.caliper/`: whether it brought a person in, and how they
   judged it. Keys and tokens are redacted before anything is kept.
-- Packs for lab work are listed under [Domain packs](#domain-packs). RNA-seq and ChIP-seq
-  install today (next section); biostatistics and lab instruments (Opentrons, SiLA 2) are coming.
+- Packs for lab work are listed under [Domain packs](#domain-packs). RNA-seq, ChIP-seq and
+  biostatistics install today (next sections); lab instruments (Opentrons, SiLA 2) are coming.
 
 This repo also holds an earlier research prototype from before the console: a data-analysis
 agent for genomics pipelines with a calibrated accept-or-ask gate, a web app and a lab-server
@@ -265,6 +265,77 @@ CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # chat page at 
 one-line command to get micromamba. To run it on your own server with our help, start a free
 pilot at https://caliper.morphmind.ai/#pilot .
 
+### A real run
+
+![caliper pack install rnaseq, then the tool check](docs/img/rnaseq-pack-install.gif)
+
+A real `caliper pack install rnaseq` on a rented Linux server (2026-12-17): 903 MB downloaded,
+51 seconds, all 12 tools answer. Shortened for the GIF: one in 25 "Linking" lines is shown.
+
+![The chat page answering a question about the airway data](docs/img/rnaseq-chat.gif)
+
+The chat page during a real run: the question, the plan, the DESeq2 step, then the answer with
+its confidence score and figures. Model: Qwen4 35B-A3B in Ollama on the same server (one
+NVIDIA L40S GPU). The run took about 2 minutes 20 seconds; the GIF skips the waiting.
+
+<img src="docs/img/rnaseq-volcano.png" width="49%" alt="Volcano plot, dexamethasone vs untreated"> <img src="docs/img/rnaseq-heatmap.png" width="40%" alt="Heatmap of the top 20 genes">
+
+The volcano plot and heatmap the agent drew in that run, with the pack's plotting helpers. It
+compared treated with untreated samples without accounting for which donor each came from
+(DESeq2 design `~ dex`), and said so in its answer. Its counts match DESeq2 run by hand on the
+same design: 2,694 genes at adjusted p < 0.05, 475 up and 397 down at least two-fold.
+
+**How often was it right?** Eight questions about the same data, one run each, checked against
+DESeq2 run by hand. The confidence bar is the demo setting from `examples/bio_demo.py`
+(0.62), not one learned from a lab's own reviews.
+
+| Question | Right? | Gate |
+|---|---|---|
+| Which genes change most? Volcano plot | Numbers right (4,000 genes with donor accounted for), but genes shown as Ensembl IDs, not names | Let through |
+| How many samples, which groups? | Right: 8 samples, 4 donors, treated and untreated | Let through |
+| Is FKBP5 up or down, by how much? | Right: up about 15-fold | Let through |
+| Account for donor, heatmap of top 30 | Right | Let through |
+| How many genes at adjusted p < 0.05? | No answer: the model's plan could not be read and its retry ran out of reply length | Sent to a person |
+| Do samples group by treatment or donor? PCA | No answer: the script crashed and the retry ran out of reply length | Sent to a person |
+| Most down-regulated genes | Right | Let through |
+| Did dexamethasone kill the cells? | Conclusion right (this data cannot tell), but it wrongly said treatment labels were missing | Sent to a person |
+
+Five of eight were let through and all five were right, though one listed IDs instead of gene
+names; the three it could not answer properly went to a person. Earlier runs on the same
+questions, before fixes found that day, did worse, and a repeat of the same question can go
+differently. Treat this as one small test, not a benchmark.
+
+Data: the `airway` dataset (Himes et al., PLoS ONE 2014, 9:e99625; GEO GSE52778): airway smooth
+muscle cells from four donors, with and without dexamethasone. Counts from the Bioconductor
+`airway` package (LGPL).
+
+## For clinical statisticians
+
+Give it a trial table (one row per patient: arm, follow-up time, event, baseline
+characteristics) and ask in plain words. It produces what a trial report needs: Table 1,
+Kaplan-Meier curves with the number at risk, log-rank test, Cox hazard ratios, two-arm
+comparison, subgroup forest plot and a CONSORT flow diagram. Next to each result is a
+verdict: "OK to use" or "Statistician should review", with the reason. Reasons include
+the proportional-hazards assumption failing, too few events, many subgroups tested without
+correction, or arms that differ more than randomisation usually produces. Results flagged
+for review always go to a person.
+
+Everything runs on your machine with open-source tools (lifelines, statsmodels, R survival).
+Numbers are checked against R's survival package on public trial data: NCCTG lung, women
+vs men, hazard ratio 0.588, the same as R.
+
+```bash
+pip install -e ".[biostats]"
+caliper pack install biostats --yes     # optional: own env with R + survival, 0.6 GB download, no admin rights
+python examples/biostats_demo.py        # offline demo on the public GBSG2 breast cancer trial
+```
+
+![Kaplan-Meier with number at risk](docs/img/biostats_km.png)
+![Subgroup forest plot, flagged for review](docs/img/biostats_forest.png)
+
+Both figures come from a real run of `examples/biostats_demo.py` on the public GBSG2 trial
+data (686 women), drawn by the pack's own code; no language model is involved in them.
+
 ## Related work
 
 Adaptive conformal inference (Gibbs and Candès, 2021) for the online control. The lesson
@@ -284,8 +355,8 @@ Watch the repo (Watch > Custom > Releases) to hear when each of these ships.
 ## Status
 
 Research preview. Live: the console for Claude Code and Codex (CLI and desktop app), the
-dial, lessons, the optional local judge, and the Omninvent benchmark. Prototype: the RNA-seq
-and ChIP-seq packs. Coming: the other domain packs above and hands-free mode. Architecture and the maths: [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md).
+dial, lessons, the optional local judge, and the Omninvent benchmark. Prototype: the RNA-seq,
+ChIP-seq and biostatistics packs. Coming: the other domain packs above and hands-free mode. Architecture and the maths: [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md).
 
 ## License
 
