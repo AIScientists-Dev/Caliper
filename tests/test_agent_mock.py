@@ -21,7 +21,7 @@ class TestAgentMock(unittest.TestCase):
             [{"path": os.path.abspath(DATA), "label": "bulk RNA-seq counts"}],
         )
 
-        self.assertEqual([s.tool for s in result.steps], ["deseq2"])
+        self.assertEqual([s.tool for s in result.steps], ["simulated-log2fc"])
         self.assertIn("n_de", result.answer)
         self.assertGreater(result.answer["n_de"], 0)
         # Known up-regulated genes in the fixture should surface.

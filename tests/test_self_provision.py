@@ -22,6 +22,14 @@ class _StubExec:
         return ExecResult(True, "installed", "", 0)
 
 
+class _DeseqPlanLLM(MockLLM):
+    """MockLLM, but the plan names a real pack tool (deseq2) so provisioning can look it up."""
+    def complete(self, prompt, system=None):
+        if "RESPOND_WITH: plan_json" in prompt:
+            return '{"summary": "DE", "steps": [{"tool": "deseq2", "rationale": "DE", "code": "pass"}]}'
+        return super().complete(prompt, system)
+
+
 class _NullProv:
     def record(self, *a, **k):
         return None
@@ -30,7 +38,7 @@ class _NullProv:
 class TestSelfProvision(unittest.TestCase):
     def test_missing_tool_is_installed_then_retried(self):
         ex = _StubExec()
-        agent = CaliperAgent(load_pack("bio"), MockLLM(), judge=Judge(MockLLM()),
+        agent = CaliperAgent(load_pack("bio"), _DeseqPlanLLM(), judge=Judge(MockLLM()),
                              executor=ex, provenance=_NullProv())
         events = []
         result = agent.run("find DE genes", [{"path": "/tmp/x", "label": "x"}],

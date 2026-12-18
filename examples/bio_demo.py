@@ -48,6 +48,9 @@ def main():
     result = agent.run(task, data)
 
     print("\n=== Caliper result ===")
+    if llm.name == "mock":
+        print("NOTE       : simulated offline run. The 'analysis' is a plain log2 fold-change of\n"
+              "             group means (no statistics, not DESeq2) and the trust score is canned.")
     print("tools used :", [s.tool for s in result.steps])
     print("answer     :", result.answer)
     print(f"trust      : {result.trust:.3f}")

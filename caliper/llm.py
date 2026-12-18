@@ -206,14 +206,14 @@ print("CALIPER_RESULT:" + json.dumps(res))
 '''
 
 _MOCK_PLAN = "```json\n" + _json.dumps({
-    "summary": "Differential expression — top up/down genes, with a figure.",
-    "steps": [{"tool": "deseq2",
-               "rationale": "Two-condition count matrix -> up/down-regulated genes + plot.",
+    "summary": "SIMULATED offline stand-in: plain log2 fold-change of group means "
+               "(no statistics, not DESeq2), so the loop can run without a model or tools.",
+    "steps": [{"tool": "simulated-log2fc",
+               "rationale": "Offline demo only: mean log2 fold-change, no test, no DESeq2.",
                "code": _MOCK_CODE}],
 }, indent=2) + "\n```"
 
-_MOCK_TRUST = '{"trust": 0.78, "rationale": "Clean two-group design, adequate replicates; '\
-              'standard DE call. Mild uncertainty: no multiple-testing correction applied."}'
+_MOCK_TRUST = '{"trust": 0.78, "rationale": "Canned offline score (simulated, not a real judge)."}'
 
 
 class MockLLM(BaseLLM):
@@ -226,8 +226,9 @@ class MockLLM(BaseLLM):
         if "RESPOND_WITH: trust_json" in prompt:
             return _MOCK_TRUST
         if "RESPOND_WITH: answer_md" in prompt:
-            return ("**7 genes** stand out as differentially expressed — MYC, CDKN2A and "
-                    "EGFR are the most strongly up-regulated. See the table and figure below.")
+            return ("[Simulated offline run: plain log2 fold-change of group means, no "
+                    "statistical test, not DESeq2.] On this toy table MYC, CDKN2A and EGFR "
+                    "change most. Use a real model and `caliper pack install rnaseq` for DESeq2.")
         return "{}"
 
 
