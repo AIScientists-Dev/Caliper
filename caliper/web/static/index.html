@@ -226,6 +226,10 @@
   .lcta a{color:var(--green);font-weight:600;text-decoration:none}
   .lcta a:hover{text-decoration:underline}
   .llinkwrap{text-align:center;margin-top:20px}
+  #login{position:relative}
+  .lnav{position:absolute;top:22px;right:28px;display:flex;gap:22px}
+  .lnav a{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-decoration:none}
+  .lnav a:hover{color:var(--text)}
   .llink{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);text-decoration:none}
   .llink:hover{color:var(--text)}
   .connectcard{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:22px;text-align:center}
@@ -461,6 +465,7 @@
 
 <div id="overlay">
  <div id="login">
+  <nav class="lnav" aria-label="Main"><a href="/open/">Open source</a><a href="https://github.com/AIScientists-Dev/Caliper" target="_blank" rel="noopener">GitHub</a></nav>
   <!-- Step 1: anonymous sign-in — no lab is named here -->
   <div id="signin" class="lwrap">
     <div class="lbrand"><span class="dot"></span> Caliper</div>
@@ -484,7 +489,7 @@
     <div id="loginerr" style="color:var(--red);font-size:12px;margin-top:9px;text-align:center"></div>
     <div class="ldiv">New to Caliper</div>
     <p class="lcta">No workspace yet? <a href="#" onclick="openPilot();return false;">Start a free pilot →</a></p>
-    <div class="llinkwrap"><a class="llink" href="https://morphmind.ai/en/products/caliper" target="_blank" rel="noopener">What is Caliper? →</a></div>
+    <div class="llinkwrap"><a class="llink" href="/open/">What is Caliper? →</a></div>
   </div>
   <!-- Step 2: reveal the destination (only after auth) and confirm the connection -->
   <div id="connect" class="lwrap" style="display:none">
