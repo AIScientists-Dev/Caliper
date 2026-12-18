@@ -420,7 +420,7 @@
           <div><label class="slabel">Institution / Lab</label><input class="sin" name="institution" placeholder="Your university / lab"></div>
         </div>
         <div class="pgrid">
-          <div><label class="slabel">Research area &amp; assays</label><input class="sin" name="area" placeholder="bulk RNA-seq, single-cell, ChIP-seq …"></div>
+          <div><label class="slabel">Research area &amp; assays</label><input class="sin" name="area" placeholder="RNA-seq, single-cell, clinical trial data, hardware design …"></div>
           <div><label class="slabel">Team size</label>
             <select class="sin" name="team" style="width:100%">
               <option>1 (just me)</option><option>2</option><option>3</option><option>4</option><option>5</option>
@@ -466,7 +466,7 @@
     <div class="lbrand"><span class="dot"></span> Caliper</div>
     <!-- compact pitch for narrow screens (the dark hero is hidden there) -->
     <div class="mobpitch">
-      <div class="eyebrow">Secure AI analyst for research labs</div>
+      <div class="eyebrow">Caliper for Labs · built on open-source Caliper</div>
       <h3>Just ask — and your lab's <i>analysis runs itself.</i></h3>
     </div>
     <h1 class="lhead">Sign in</h1>
@@ -518,9 +518,9 @@
   </div>
  </div><!-- /#login -->
  <aside id="authhero">
-   <div class="eyebrow">Secure AI analyst for research labs</div>
+   <div class="eyebrow">Caliper for Labs · built on open-source Caliper</div>
    <h2>Just ask — and your lab's <i>analysis runs itself.</i></h2>
-   <p class="hsub">Ask in plain English. Caliper runs the analysis, builds the figures, and tells you how much to trust every result.</p>
+   <p class="hsub">Ask in plain English. Caliper runs the analysis, builds the figures, and tells you which results to check and how far to trust the rest. For genomics, clinical and biostatistics data, and hardware design.</p>
    <div class="figrow">
      <div class="figcard">
        <svg viewBox="0 0 150 96" aria-hidden="true">
@@ -534,31 +534,32 @@
      </div>
      <div class="figcard">
        <svg viewBox="0 0 150 96" aria-hidden="true">
-         <g fill="#46b277"><circle cx="30" cy="28" r="3"/><circle cx="38" cy="24" r="3"/><circle cx="34" cy="34" r="3"/><circle cx="26" cy="33" r="3"/></g>
-         <g fill="#6ea8d8"><circle cx="64" cy="22" r="3"/><circle cx="72" cy="28" r="3"/><circle cx="68" cy="18" r="3"/><circle cx="60" cy="30" r="3"/></g>
-         <g fill="#caa24a"><circle cx="112" cy="30" r="3"/><circle cx="120" cy="26" r="3"/><circle cx="116" cy="38" r="3"/><circle cx="108" cy="34" r="3"/></g>
-         <g fill="#a98cd9"><circle cx="40" cy="64" r="3"/><circle cx="48" cy="70" r="3"/><circle cx="44" cy="60" r="3"/><circle cx="34" cy="68" r="3"/></g>
-         <g fill="#d9776b"><circle cx="78" cy="66" r="3"/><circle cx="86" cy="72" r="3"/><circle cx="82" cy="60" r="3"/><circle cx="74" cy="74" r="3"/></g>
-         <g fill="#e0a3d0"><circle cx="118" cy="66" r="3"/><circle cx="126" cy="60" r="3"/><circle cx="122" cy="72" r="3"/><circle cx="112" cy="64" r="3"/></g>
+         <line x1="18" y1="8" x2="18" y2="84" stroke="#3a352a" stroke-width="1"/>
+         <line x1="18" y1="84" x2="142" y2="84" stroke="#3a352a" stroke-width="1"/>
+         <path d="M18 14 H40 V22 H58 V30 H78 V36 H100 V44 H124 V48 H142" fill="none" stroke="#46b277" stroke-width="2"/>
+         <path d="M18 14 H34 V28 H50 V42 H66 V54 H86 V64 H108 V70 H142" fill="none" stroke="#d9776b" stroke-width="2"/>
+         <g fill="#caa24a"><rect x="62" y="29" width="2" height="6"/><rect x="104" y="42" width="2" height="6"/></g>
        </svg>
-       <div class="fcap">Single-cell · cell types</div>
+       <div class="fcap">Clinical trial · survival</div>
      </div>
      <div class="figcard">
        <svg viewBox="0 0 150 96" aria-hidden="true">
-         <line x1="14" y1="78" x2="142" y2="78" stroke="#3a352a" stroke-width="1"/>
-         <path d="M14 78 L14 70 Q30 70 36 50 Q42 30 52 30 Q60 30 66 56 Q70 70 84 70 Q92 70 98 44 Q104 22 114 22 Q122 22 128 58 Q132 70 142 70 L142 78 Z" fill="#46b277" fill-opacity="0.82"/>
-         <rect x="40" y="82" width="18" height="4" rx="1.5" fill="#caa24a"/>
-         <rect x="100" y="82" width="20" height="4" rx="1.5" fill="#caa24a"/>
+         <rect x="16" y="14" width="118" height="68" rx="4" fill="none" stroke="#3a352a" stroke-width="1"/>
+         <rect x="30" y="30" width="26" height="26" rx="2" fill="none" stroke="#46b277" stroke-width="1.6"/>
+         <g stroke="#46b277" stroke-width="1.2" fill="none"><path d="M56 36 H80 V28 H100"/><path d="M56 48 H90 V62 H108"/><path d="M43 56 V70 H70"/></g>
+         <rect x="100" y="22" width="20" height="12" rx="2" fill="none" stroke="#46b277" stroke-width="1.4"/>
+         <rect x="108" y="56" width="16" height="12" rx="2" fill="none" stroke="#caa24a" stroke-width="1.8"/>
+         <circle cx="128" cy="54" r="5" fill="#caa24a"/>
        </svg>
-       <div class="fcap">ChIP-seq · peaks</div>
+       <div class="fcap">Hardware design · checks</div>
      </div>
    </div>
    <div class="hrule"></div>
    <div class="htrust">
      <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-     <div>Runs on your own lab server — your raw data never leaves your infrastructure.</div>
+     <div>Runs on your own server, with a local model if you choose. Your raw data never leaves your infrastructure.</div>
    </div>
-   <div class="hfoot">by MorphMind · a control layer for trustworthy science</div>
+   <div class="hfoot">by MorphMind · open-source core on <a href="https://github.com/AIScientists-Dev/Caliper" target="_blank" rel="noopener" style="color:inherit">GitHub</a></div>
  </aside>
 </div><!-- /#overlay -->
 
