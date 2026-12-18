@@ -142,7 +142,7 @@ def volcano(res: pd.DataFrame, path: str = "volcano.png", padj: float = 0.05, lf
                        d[dn].sort_values("padj").head(label // 2)])
     if len(picks):   # room for the name columns at both sides
         lo, hi = ax.get_xlim()
-        ax.set_xlim(lo - .35 * (hi - lo) * (dn.sum() > 0), hi + .3 * (hi - lo) * (up.sum() > 0))
+        ax.set_xlim(lo - .18 * (hi - lo) * (dn.sum() > 0), hi + .15 * (hi - lo) * (up.sum() > 0))
     fig.canvas.draw()
     to_px, to_data = ax.transData.transform, ax.transData.inverted().transform
     for side in (1, -1):    # one tidy column of names per side, 14 px apart, with leader lines
@@ -187,11 +187,15 @@ def heatmap(counts, genes, path: str = "heatmap.png", samples=None, group: str =
     cols = list(c.columns)
     groups = None
     if samples is not None and group:
-        s = _read_table(samples)
+        s = _match_samples(_read_table(samples), c)
+        if group not in s.columns:
+            raise ValueError(f"group {group!r} is not a column of the sample table: {list(s.columns)}")
         s = s.loc[[x for x in cols if x in s.index]]
         s = s.sort_values(group, kind="stable")
         cols, groups = list(s.index), list(s[group].astype(str))
     genes = [g for g in genes if g in logn.index]
+    if not genes or not cols:
+        raise ValueError("nothing to draw: none of the genes or samples match the count table")
     m = logn.loc[genes, cols]
     z = m.sub(m.mean(axis=1), axis=0).div(m.std(axis=1).replace(0, 1), axis=0)
     if groups:   # rows: genes higher in the last group first, then the rest, by size of the gap

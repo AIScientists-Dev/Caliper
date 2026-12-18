@@ -36,6 +36,10 @@ def test_volcano_and_heatmap(tmp_path):
     assert cr.symbols(str(sym)) == {"g1": "ONE"}
     v = cr.volcano(res, str(tmp_path / "v.png"), gene_names=str(sym))
     h = cr.heatmap(counts, genes[:20], str(tmp_path / "h.png"), samples=samples, group="cond")
+    # sample ids in a column (CSV read without index_col) still line up
+    cr.heatmap(counts, genes[:20], str(tmp_path / "h2.png"), samples=samples.reset_index(), group="cond")
+    with pytest.raises(ValueError):
+        cr.heatmap(counts, genes[:20], str(tmp_path / "h3.png"), samples=samples, group="nope")
     assert os.path.getsize(v) > 10_000 and os.path.getsize(h) > 10_000
 
 
