@@ -54,9 +54,10 @@ _CATASTROPHIC = [
     (re.compile(r">\s*/dev/(sd|nvme|disk)"), "write to a raw disk device"),
 ]
 
-# Idioms that write to / delete / move a path.
-_WRITE_VERBS = ("rm ", "rmdir", "mv ", "shutil.move", "os.remove", "os.unlink",
-                "os.rename", "truncate ", "shutil.rmtree", "rsync")
+# Idioms that write to / delete / move a path. Whole words only: a plain substring test on
+# "rm " blocked ordinary code such as `norm = ...` or `transform (...)`.
+_WRITE_VERBS = re.compile(r"(?<![\w.])(rm|rmdir|mv|truncate|rsync)\b|"
+                          r"\b(shutil\.move|shutil\.rmtree|os\.remove|os\.unlink|os\.rename)\b")
 
 
 def check_code(code: str, workspace: str, readonly_paths: Iterable[str]) -> List[str]:
@@ -71,7 +72,7 @@ def check_code(code: str, workspace: str, readonly_paths: Iterable[str]) -> List
             violations.append(msg)
     for ro in readonly_paths:
         if ro and ro in code:
-            if any(w in code for w in _WRITE_VERBS) or re.search(r">>?\s*" + re.escape(ro), code):
+            if _WRITE_VERBS.search(code) or re.search(r">>?\s*" + re.escape(ro), code):
                 violations.append(f"write/delete touching read-only input: {ro}")
     # Writing to an absolute path outside the workspace (e.g. open('/data/x','w')).
     ws = workspace.rstrip("/")

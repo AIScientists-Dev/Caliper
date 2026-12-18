@@ -45,6 +45,10 @@ class TestGuard(unittest.TestCase):
         self.assertEqual(check_code("print(1)", self.ws, []), [])
         self.assertTrue(check_code("shutil.rmtree('/x')", self.ws, []))
         self.assertTrue(check_code("import os; os.unlink('/data/x')", self.ws, ["/data/x"]))
+        self.assertTrue(check_code("os.system('rm /data/x')", self.ws, ["/data/x"]))
+        # words that merely end in "rm"/"mv" next to a read-only input are fine
+        self.assertEqual(check_code("x = pd.read_csv('/data/x')\nnorm = x / 2\nform = 1",
+                                    self.ws, ["/data/x"]), [])
 
 
 if __name__ == "__main__":
