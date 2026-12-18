@@ -1,0 +1,60 @@
+"""The rnaseq helper module the agent imports, and how steps find it."""
+import json
+import os
+
+import pytest
+
+from caliper.core.executor import Executor
+from caliper.packs.install import HELPERS_DIR
+
+
+def test_steps_can_import_helpers(tmp_path):
+    ex = Executor(workspace=str(tmp_path), confine="none")
+    r = ex.run("import caliper_rnaseq, json; print('CALIPER_RESULT:' + json.dumps("
+               "{'ok': hasattr(caliper_rnaseq, 'deseq2')}))")
+    if not r.ok and "No module named 'numpy'" in r.stderr + r.stdout:
+        pytest.skip("numpy not in this interpreter")
+    assert r.ok, r.stderr
+    assert json.loads(r.stdout.split("CALIPER_RESULT:")[1])["ok"]
+
+
+def test_volcano_and_heatmap(tmp_path):
+    np = pytest.importorskip("numpy")
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("matplotlib")
+    import sys
+    sys.path.insert(0, HELPERS_DIR)
+    import caliper_rnaseq as cr
+    rng = np.random.default_rng(0)
+    genes = [f"g{i}" for i in range(300)]
+    res = pd.DataFrame({"log2FoldChange": rng.normal(0, 1.5, 300),
+                        "padj": rng.uniform(1e-12, 1, 300)}, index=genes)
+    counts = pd.DataFrame(rng.poisson(100, (300, 4)), index=genes, columns=["a", "b", "c", "d"])
+    samples = pd.DataFrame({"cond": ["x", "y", "x", "y"]}, index=counts.columns)
+    v = cr.volcano(res, str(tmp_path / "v.png"), gene_names={"g1": "ONE"})
+    h = cr.heatmap(counts, genes[:20], str(tmp_path / "h.png"), samples=samples, group="cond")
+    assert os.path.getsize(v) > 10_000 and os.path.getsize(h) > 10_000
+
+
+def _fake_env(root, name):
+    os.makedirs(os.path.join(root, name, "conda-meta"))
+    os.makedirs(os.path.join(root, name, "bin"))
+    exe = os.path.join(root, name, "bin", "python")
+    open(exe, "w").close()
+    return exe
+
+
+def test_steps_run_in_the_env_of_their_own_pack(tmp_path, monkeypatch):
+    from caliper import CaliperAgent, MockLLM, load_pack
+    monkeypatch.setenv("CALIPER_PACKS_DIR", str(tmp_path))
+    rna = _fake_env(str(tmp_path), "rnaseq")
+    bio = _fake_env(str(tmp_path), "biostats")
+    assert Executor(pack="bio").python == rna
+    assert Executor(pack="biostats").python == bio
+    a = CaliperAgent(load_pack("biostats"), MockLLM(), executor=Executor(workspace=str(tmp_path / "w")))
+    assert a.executor.python == bio
+    assert "biostats pack is installed" in a.environment and "rnaseq" not in a.environment
+    a = CaliperAgent(load_pack("bio"), MockLLM(), executor=Executor(workspace=str(tmp_path / "w")))
+    assert a.executor.python == rna
+    assert "rnaseq pack is installed" in a.environment and "biostats" not in a.environment
+    assert Executor(python="/x/python", pack="bio").python == "/x/python"

@@ -33,6 +33,7 @@ dependencies:
   - pandas
   - numpy
   - scipy
+  - matplotlib-base     # figures (volcano, heatmap) from the agent's steps
   - pyyaml
   # --- Caliper itself (editable, optional) ---
   - pip

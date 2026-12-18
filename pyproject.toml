@@ -30,4 +30,4 @@ biostats = ["lifelines>=0.27", "statsmodels>=0.14", "matplotlib>=3.7", "pandas>=
 include = ["caliper*"]
 
 [tool.setuptools.package-data]
-caliper = ["packs/**/*.yaml", "packs/envs/*.yml", "packs/biostats/fonts/*", "web/static/*", "console/*.json", "console/static/*", "console/static/fonts/*"]
+caliper = ["packs/**/*.yaml", "packs/envs/*.yml", "packs/biostats/fonts/*", "packs/helpers/*.py", "web/static/*", "console/*.json", "console/static/*", "console/static/fonts/*"]

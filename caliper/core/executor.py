@@ -86,7 +86,7 @@ class Executor:
     def __init__(self, workspace: Optional[str] = None,
                  readonly_inputs: Optional[List[str]] = None,
                  confine: str = "auto", timeout: int = DEFAULT_TIMEOUT_SEC,
-                 python: Optional[str] = None):
+                 python: Optional[str] = None, pack: Optional[str] = None):
         ws = workspace or get_workspace()
         self.workspace = (os.path.abspath(os.path.expanduser(ws)) if ws
                           else os.path.join(os.getcwd(), "caliper_workspace"))
@@ -94,7 +94,21 @@ class Executor:
         self.readonly_inputs = [os.path.abspath(os.path.expanduser(p)) for p in (readonly_inputs or [])]
         self.confine = confine
         self.timeout = timeout
-        self.python = python or sys.executable
+        self._python = python
+        self.pack = pack   # analysis-agent pack name; picks which installed env runs steps
+
+    @property
+    def python(self) -> str:
+        """Interpreter for steps: explicit, else the installed env serving this pack (it has
+        the libraries the steps need), else the one running Caliper."""
+        if self._python:
+            return self._python
+        from ..packs.install import installed_python
+        return installed_python(self.pack) or sys.executable
+
+    @python.setter
+    def python(self, value: str) -> None:
+        self._python = value
 
     def _use_bwrap(self) -> bool:
         if self.confine in ("none", "guard"):
@@ -127,8 +141,9 @@ class Executor:
         env["CALIPER_INPUTS"] = json.dumps(inputs or [])
         env["TMPDIR"] = rundir
         env["CALIPER_WORKSPACE"] = self.workspace
-        from ..packs.install import installed_bin_dirs   # tools from `caliper pack install`
+        from ..packs.install import HELPERS_DIR, installed_bin_dirs   # tools from `caliper pack install`
         env["PATH"] = os.pathsep.join(installed_bin_dirs() + [env.get("PATH", "")])
+        env["PYTHONPATH"] = os.pathsep.join(p for p in (HELPERS_DIR, env.get("PYTHONPATH", "")) if p)
 
         if self._use_bwrap():
             cmd = ["bwrap", "--die-with-parent", "--unshare-pid",

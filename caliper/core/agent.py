@@ -97,10 +97,15 @@ class CaliperAgent:
         self.pack = pack
         self.llm = llm
         self.data_root = data_root  # where the user's data lives (for exploration hints)
-        self.environment = environment or DEFAULT_ENVIRONMENT
+        if environment is None:
+            from ..packs.install import installed_environment
+            environment = " ".join(x for x in (DEFAULT_ENVIRONMENT, installed_environment(pack.name)) if x)
+        self.environment = environment
         self.judge = judge or Judge(llm)
         self.gate = gate  # CalibratedGate or None (uncalibrated => always escalate)
         self.executor = executor or Executor()
+        if getattr(self.executor, "pack", "") is None:   # steps run in this pack's env
+            self.executor.pack = pack.name
         self.provenance = provenance or ProvenanceLog()
         # Live mutualistic loop: if a feedback store is attached, the gate is
         # re-fit from all accumulated expert adjudications before every decision,

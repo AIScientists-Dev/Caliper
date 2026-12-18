@@ -14,6 +14,7 @@ import subprocess
 from typing import Dict, List, Optional
 
 _ENVS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "envs")
+HELPERS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "helpers")
 
 # Each check is a command run from the pack's own bin/ directory. A tool passes when it
 # runs and prints something (some, like bwa, print usage and exit non-zero instead of a version).
@@ -21,6 +22,7 @@ PACKS: Dict[str, dict] = {
     "rnaseq": {
         "title": "Bulk RNA-seq: QC, quantification, differential expression",
         "recipe": "rnaseq.yml",
+        "serves": ["bio"],   # analysis-agent packs (caliper/packs/<name>/pack.yaml) using this env
         "download": "about 1.5 GB to download, about 4 GB on disk",
         "checks": [
             ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
@@ -29,11 +31,27 @@ PACKS: Dict[str, dict] = {
             ["R", "--version"],
             ["Rscript", "-e", "suppressMessages({library(DESeq2);library(edgeR);library(limma)});"
                               "cat('DESeq2', as.character(packageVersion('DESeq2')))"],
+            ["python", "-c", "import pandas, matplotlib; print('pandas', pandas.__version__, "
+                             "'matplotlib', matplotlib.__version__)"],
         ],
+        # Told to the analysis agent when this pack is installed.
+        "environment": (
+            "The rnaseq pack is installed: Python steps run in its env (numpy, pandas, scipy, "
+            "matplotlib, gseapy), and salmon, STAR, hisat2, featureCounts, samtools, fastp, "
+            "fastqc and Rscript (with DESeq2, edgeR, limma) are on PATH. For differential "
+            "expression use the helper module: `import caliper_rnaseq as cr; "
+            "res = cr.deseq2(counts_csv_or_df, samples_csv_or_df, design='~ batch + condition', "
+            "contrast=['condition','treated','control'])` (real DESeq2 via Rscript; returns a "
+            "pandas table indexed by gene, sorted by padj, columns baseMean, log2FoldChange, "
+            "lfcSE, stat, pvalue, padj). Figures: `cr.volcano(res, 'volcano.png', title=...)` and "
+            "`cr.heatmap(counts, genes, 'heatmap.png', samples=samples, group='condition')`; both "
+            "accept gene_names={id: symbol} and return the PNG path."
+        ),
     },
     "chipseq": {
         "title": "ChIP-seq: alignment, peak calling, coverage tracks",
         "recipe": "chipseq.yml",
+        "serves": ["bio"],
         "download": "about 0.8 GB to download, about 2.5 GB on disk",
         "checks": [
             ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
@@ -45,6 +63,7 @@ PACKS: Dict[str, dict] = {
     "biostats": {
         "title": "Biostatistics: survival, Cox, subgroups, Table 1, CONSORT",
         "recipe": "biostats.yml",
+        "serves": ["biostats"],
         "download": "about 0.4 GB to download, about 1.2 GB on disk",
         "checks": [
             ["python", "-c", "import lifelines, statsmodels, matplotlib; "
@@ -85,6 +104,27 @@ def recipe_path(name: str) -> str:
 
 def is_installed(name: str) -> bool:
     return os.path.isdir(os.path.join(prefix(name), "conda-meta"))
+
+
+def _for(agent_pack: Optional[str]) -> List[str]:
+    """Installed env packs that serve this analysis-agent pack (all installed ones if None)."""
+    return [n for n in PACKS if is_installed(n)
+            and (agent_pack is None or agent_pack in PACKS[n].get("serves", []))]
+
+
+def installed_python(agent_pack: Optional[str] = None) -> Optional[str]:
+    """Python of the installed env that serves `agent_pack` (e.g. "bio" -> rnaseq,
+    "biostats" -> biostats); it has the libraries the steps need. None if none installed."""
+    for n in _for(agent_pack):
+        exe = os.path.join(prefix(n), "bin", "python")
+        if os.path.exists(exe):
+            return exe
+    return None
+
+
+def installed_environment(agent_pack: Optional[str] = None) -> str:
+    """What the installed envs add to the analysis agent's environment description."""
+    return " ".join(PACKS[n]["environment"] for n in _for(agent_pack) if PACKS[n].get("environment"))
 
 
 def installed_bin_dirs() -> List[str]:
