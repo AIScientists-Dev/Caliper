@@ -395,7 +395,7 @@ html[data-preset="wall"] { font-size: calc(15px * var(--fs) * 1.3); }
 <div class="palette" id="palette" role="dialog" aria-label="Change the view">
   <div class="row">
     <svg class="i" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
-    <input id="cmdInput" autocomplete="off" spellcheck="false" placeholder="Say what you want to see. English or 中文.">
+    <input id="cmdInput" autocomplete="off" spellcheck="false" placeholder="Say what you want to see, in any language.">
     <button class="mic" id="micBtn" aria-label="Speak instead (off by default)" title="Speak instead">
       <svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>
     </button>
@@ -648,7 +648,7 @@ function renderDial() {
     `<p>The dial is how often you want to be pulled in. Three things pull you in, and all count: the agent stops and asks you something, you step in yourself (stop it, or write while it works), or Caliper flags a finished job for checking. Questions and your interruptions happen anyway, so they use the budget first; Caliper flags only with what is left.</p>` +
     `<p>Some jobs always come to you, whatever the dial: overwriting GitHub, deleting folders, publishing, deleting cloud resources, running installers from the internet. They count too. If they alone go over your setting, it says so.</p>` +
     `<p>To pick what to flag, a small model estimates how likely each job is to be wrong from what it looked like: which agent, what kind of work, how many stages and files, failures and whether they were fixed, how long it took, and the project. It flags the riskiest recent jobs. If you get pulled in more than your setting (say, a week of many questions), it flags less; if less, it flags more. Over time the share of jobs that pull you in settles at your setting, even as your work changes.</p>` +
-    `<p>The price is shown, not hidden: of the jobs it ran on its own, how many you later called wrong, with a range because the counts are small. You never need to click. Your next message counts: moving on or thanks means fine; “no”, “wrong”, “不对”, “重做” or stopping the agent means not right.${P.judge ? " A local model reads the replies the rules cannot." : ""} The console uses no cloud tokens.</p>` +
+    `<p>The price is shown, not hidden: of the jobs it ran on its own, how many you later called wrong, with a range because the counts are small. You never need to click. Your next message counts: moving on or thanks means fine; “no”, “wrong”, “redo” (or the same in other languages) or stopping the agent means not right.${P.judge ? " A local model reads the replies the rules cannot." : ""} The console uses no cloud tokens.</p>` +
     `<p>Coming: hands-free mode. When an agent asks something low-risk, Caliper would answer “go ahead with your recommended option” for you. It is off; the buttons under each question teach it which questions you are happy to hand over.</p>`;
   $("#howBody").insertAdjacentHTML("afterbegin", breakdown);
   $("#howText").classList.toggle("open", howOpen);

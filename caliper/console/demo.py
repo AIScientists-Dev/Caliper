@@ -231,7 +231,7 @@ class DemoWorld:
         figs.cmd(t + 80, "python make_figs.py --fig 3 --fig 4", "wrote figures/fig3.pdf figures/fig4.pdf")
         figs.say(t + 110, "Figures 3 and 4 are regenerated with the shared colour map.")
         figs.done(t + 112)
-        figs.ask(t + 600, "不对，图4的颜色还是旧的，重做一下。")
+        figs.ask(t + 600, "No, figure 4 still has the old colours. Redo it.")
         figs.patch(t + 640, "style.py", 1, 3)
         figs.cmd(now - 20, "python make_figs.py --fig 4", "wrote figures/fig4.pdf")
 
@@ -249,10 +249,11 @@ class DemoWorld:
         talk.tool(t + 760, "Bash", {"command": "npm run build"}, "Compiled successfully in 7.9s")
         talk.say(now - 240, "The seminar is on the events page and the site builds. The preview is at "
                             "localhost:4321. Shall I publish it to the live site?")
-        poster.ask(t + 300, "把海报的标题改成中英双语，导出 PDF。")
+        poster.ask(t + 300, "Put the poster title in English and Spanish, then export a PDF.")
         poster.patch(t + 320, "poster/title.tex", 1, 2)
         poster.cmd(t + 360, "latexmk -pdf poster.tex", "Output written on poster.pdf (1 page)")
-        poster.say(now - 600, "标题已改成中英双语，PDF 已导出到 poster/poster.pdf。英文标题我推荐 A 版，用 A 版可以吗？")
+        poster.say(now - 600, "The title is now in English and Spanish, and the PDF is in poster/poster.pdf. "
+                              "I drafted two English titles. Shall I go with version A?")
         poster.done(now - 598)
 
         # 7. An older job, finished and seen.

@@ -220,7 +220,7 @@ class TestHandsFree(unittest.TestCase):
             js = c.jobs_state(hours=12)
             by = {j["asked"]: j for j in js["waiting"]}
             pub = by["Shall I publish it to the live site?"]
-            pick = next(j for q, j in by.items() if "A 版" in q)
+            pick = next(j for q, j in by.items() if "version A" in q)
             self.assertFalse(pub["auto"]["would"])            # publishing is always yours
             self.assertTrue(pick["auto"]["would"])
             self.assertEqual(c.auto_answer(pick["session"]), {})   # hands-free is off
