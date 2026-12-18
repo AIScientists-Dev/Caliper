@@ -81,3 +81,25 @@ def test_sample_table_found_by_column():
     assert list(m.index) == ["S1", "S2"] and list(m.columns) == ["dex"]
     with pytest.raises(ValueError):
         cr._match_samples(pd.DataFrame({"x": ["A", "B"]}), counts)
+
+
+def test_crashed_last_step_gets_one_repair():
+    from caliper import CaliperAgent, MockLLM, load_pack
+    from caliper.core.executor import ExecResult
+
+    class Ex:
+        calls = 0
+
+        def run(self, code, inputs=None, on_output=None):
+            Ex.calls += 1
+            if Ex.calls == 1:   # partial result printed, then a crash
+                return ExecResult(False, 'CALIPER_RESULT:{"partial": 1}', "NameError: DEX", 1)
+            return ExecResult(True, 'CALIPER_RESULT:{"n_de": 5}', "", 0)
+
+    class Prov:
+        def record(self, *a, **k):
+            return None
+
+    a = CaliperAgent(load_pack("bio"), MockLLM(), executor=Ex(), provenance=Prov(), self_provision=False)
+    r = a.run("find DE genes", [])
+    assert Ex.calls == 2 and r.answer == {"n_de": 5}

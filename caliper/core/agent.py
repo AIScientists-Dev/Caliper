@@ -153,7 +153,7 @@ class CaliperAgent:
         prompt = (
             f"# Execution environment\n{self.environment}\n\n"
             f"# Task\n{task}\n\n"
-            f"# Your previous attempt produced NO parseable result. Output/errors:\n"
+            f"# Your previous attempt failed or produced NO parseable result. Output/errors:\n"
             f"{stdout[-1500:]}\n\n"
             f"Write ONE self-contained Python script for this environment that completes "
             f"the task and prints, on a single final line, `CALIPER_RESULT:` immediately "
@@ -198,6 +198,7 @@ class CaliperAgent:
         if hasattr(self.executor, "begin"):   # steps of this task share one folder
             self.executor.begin()
         stdout, answer = "", {}
+        last_failed = False
         provisioned = set()
         stream = lambda c: emit({"type": "stdout", "text": c[-800:]})
         for st in steps:
@@ -219,19 +220,24 @@ class CaliperAgent:
             stdout += res.stdout
             if res.stderr:
                 stdout += f"\n[stderr] {res.stderr}"
+            last_failed = not res.ok
             emit({"type": "exec", "tool": st.tool, "ok": res.ok,
                   "blocked": getattr(res, "blocked", False), "stdout_tail": res.stdout[-600:]})
             parsed = parse_caliper_result(res.stdout)
             if parsed is not None:
                 answer = parsed
 
-        # One corrective retry: some models fail to emit the result contract or call a
-        # missing tool. Show them the failure and ask for a single fixed script.
-        if not answer and self.repair:
+        # One corrective retry: some models fail to emit the result contract, call a missing
+        # tool, or crash on the last step after an earlier step already printed a partial
+        # result. Show them the failure and ask for a single fixed script.
+        if (not answer or last_failed) and self.repair:
             fixed = self._repair(task, data_files, stdout)
             if fixed is not None:
                 steps.append(fixed)
+                emit({"type": "step", "tool": fixed.tool, "rationale": fixed.rationale})
                 res = self.executor.run(fixed.code, inputs=data_files)
+                emit({"type": "exec", "tool": fixed.tool, "ok": res.ok,
+                      "blocked": getattr(res, "blocked", False), "stdout_tail": res.stdout[-600:]})
                 stdout += res.stdout + (f"\n[stderr] {res.stderr}" if res.stderr else "")
                 parsed = parse_caliper_result(res.stdout)
                 if parsed is not None:

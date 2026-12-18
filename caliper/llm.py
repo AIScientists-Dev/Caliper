@@ -123,13 +123,15 @@ class LocalLLM(BaseLLM):
       CALIPER_LLM_URL    base URL, default http://127.0.0.1:11434/v1 (Ollama)
       CALIPER_LLM_MODEL  model name; default is the one `caliper doctor` suggests for this machine
       CALIPER_LLM_KEY    optional API key, sent only to that URL
+      CALIPER_LLM_MAX_TOKENS  reply budget, default 24000. Reasoning models (Qwen4) spend
+                         most of it thinking before the answer; 8000 cut plans off mid-JSON.
     Uses only the standard library.
     """
     name = "local"
 
     def __init__(self, model: Optional[str] = None, url: Optional[str] = None,
-                 api_key: Optional[str] = None, max_tokens: int = 8000,
-                 timeout: float = 600.0):  # first call may load the model from disk
+                 api_key: Optional[str] = None, max_tokens: Optional[int] = None,
+                 timeout: float = 900.0):  # first call may load the model from disk
         self.url = (url or os.environ.get("CALIPER_LLM_URL") or "http://127.0.0.1:11434/v1").rstrip("/")
         model = model or os.environ.get("CALIPER_LLM_MODEL")
         if not model or model == "auto":
@@ -137,7 +139,7 @@ class LocalLLM(BaseLLM):
             model = pick_model()["model"]
         self.model = model
         self.key = api_key or os.environ.get("CALIPER_LLM_KEY") or ""
-        self.max_tokens = max_tokens
+        self.max_tokens = max_tokens or int(os.environ.get("CALIPER_LLM_MAX_TOKENS") or 24000)
         self.timeout = timeout
 
     def complete(self, prompt: str, system: Optional[str] = None) -> str:
@@ -160,7 +162,11 @@ class LocalLLM(BaseLLM):
             except urllib.error.URLError as e:
                 raise RuntimeError(f"connection to {self.url} failed ({e.reason}). Is the model server "
                                    f"running? For Ollama: ollama serve; ollama pull {self.model}") from e
-            return data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise RuntimeError(f"{self.model} ran out of reply budget ({self.max_tokens} tokens) "
+                                   f"before finishing; raise CALIPER_LLM_MAX_TOKENS")
+            return choice["message"]["content"] or ""
         return _retry(_do)
 
 
