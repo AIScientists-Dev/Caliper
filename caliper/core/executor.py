@@ -96,6 +96,7 @@ class Executor:
         self.timeout = timeout
         self._python = python
         self.pack = pack   # analysis-agent pack name; picks which installed env runs steps
+        self.shared_dir: Optional[str] = None   # set by begin(): steps of one task share a folder
 
     @property
     def python(self) -> str:
@@ -117,6 +118,14 @@ class Executor:
             return True
         return (sys.platform.startswith("linux") and shutil.which("bwrap") is not None)
 
+    def begin(self) -> str:
+        """Start one task: its steps then run in the same folder, so step 2 can read what
+        step 1 wrote. Without begin() every step gets a fresh folder."""
+        runs = os.path.join(self.workspace, ".caliper_runs")
+        os.makedirs(runs, exist_ok=True)
+        self.shared_dir = tempfile.mkdtemp(prefix="run_", dir=runs)
+        return self.shared_dir
+
     def run(self, code: str, inputs: Optional[List[dict]] = None, on_output=None) -> ExecResult:
         os.makedirs(self.workspace, exist_ok=True)
 
@@ -132,8 +141,9 @@ class Executor:
 
         runs = os.path.join(self.workspace, ".caliper_runs")
         os.makedirs(runs, exist_ok=True)
-        rundir = tempfile.mkdtemp(prefix="run_", dir=runs)
-        script = os.path.join(rundir, "step.py")
+        rundir = self.shared_dir or tempfile.mkdtemp(prefix="run_", dir=runs)
+        script = tempfile.NamedTemporaryFile("w", prefix="step_", suffix=".py", dir=rundir,
+                                             delete=False).name
         with open(script, "w") as fh:
             fh.write(code)
 

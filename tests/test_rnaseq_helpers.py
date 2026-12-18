@@ -58,3 +58,26 @@ def test_steps_run_in_the_env_of_their_own_pack(tmp_path, monkeypatch):
     assert a.executor.python == rna
     assert "rnaseq pack is installed" in a.environment and "biostats" not in a.environment
     assert Executor(python="/x/python", pack="bio").python == "/x/python"
+
+
+def test_steps_of_one_task_share_a_folder(tmp_path):
+    ex = Executor(workspace=str(tmp_path), confine="none")
+    ex.begin()
+    assert ex.run("open('a.txt', 'w').write('hi')").ok
+    r = ex.run("print(open('a.txt').read())")
+    assert r.ok and r.stdout.strip() == "hi"
+    ex.begin()   # a new task starts clean
+    assert not ex.run("open('a.txt')").ok
+
+
+def test_sample_table_found_by_column():
+    pd = pytest.importorskip("pandas")
+    import sys
+    sys.path.insert(0, HELPERS_DIR)
+    import caliper_rnaseq as cr
+    counts = pd.DataFrame({"S1": [1], "S2": [2]})
+    samples = pd.DataFrame({"Unnamed: 0": ["S1", "S2"], "dex": ["trt", "untrt"]})
+    m = cr._match_samples(samples, counts)
+    assert list(m.index) == ["S1", "S2"] and list(m.columns) == ["dex"]
+    with pytest.raises(ValueError):
+        cr._match_samples(pd.DataFrame({"x": ["A", "B"]}), counts)

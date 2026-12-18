@@ -151,7 +151,7 @@ Caliper 跑在 AI 助手所在的那台机器上，必须留在实验室里的�
 
 ```bash
 pip install -e ".[web]"
-caliper pack install rnaseq --yes   # 工具装进独立环境，约 1.5 GB，不需要管理员权限
+caliper pack install rnaseq --yes   # 工具装进独立环境，下载 0.9 GB、占盘 5 GB，不需要管理员权限
 caliper pack doctor rnaseq          # 逐个检查工具能不能跑
 caliper doctor                      # 这台机器适合哪个本地模型；然后 ollama pull <它>
 CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # 对话页面在 127.0.0.1:8000

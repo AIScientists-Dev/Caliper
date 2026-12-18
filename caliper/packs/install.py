@@ -11,6 +11,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 from typing import Dict, List, Optional
 
 _ENVS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "envs")
@@ -23,7 +24,7 @@ PACKS: Dict[str, dict] = {
         "title": "Bulk RNA-seq: QC, quantification, differential expression",
         "recipe": "rnaseq.yml",
         "serves": ["bio"],   # analysis-agent packs (caliper/packs/<name>/pack.yaml) using this env
-        "download": "about 1.5 GB to download, about 4 GB on disk",
+        "download": "about 0.9 GB to download, about 5 GB on disk",   # measured 2026-12-17, linux-64, incl. package cache
         "checks": [
             ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
             ["multiqc", "--version"], ["STAR", "--version"], ["hisat2", "--version"],
@@ -52,7 +53,7 @@ PACKS: Dict[str, dict] = {
         "title": "ChIP-seq: alignment, peak calling, coverage tracks",
         "recipe": "chipseq.yml",
         "serves": ["bio"],
-        "download": "about 0.8 GB to download, about 2.5 GB on disk",
+        "download": "about 0.8 GB to download, about 4.6 GB on disk",   # measured 2026-12-17, linux-64, incl. package cache
         "checks": [
             ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
             ["multiqc", "--version"], ["bwa"], ["bowtie2", "--version"], ["samtools", "--version"],
@@ -64,7 +65,7 @@ PACKS: Dict[str, dict] = {
         "title": "Biostatistics: survival, Cox, subgroups, Table 1, CONSORT",
         "recipe": "biostats.yml",
         "serves": ["biostats"],
-        "download": "about 0.4 GB to download, about 1.2 GB on disk",
+        "download": "about 0.6 GB to download, about 3.4 GB on disk",   # measured 2026-12-17, linux-64, incl. package cache
         "checks": [
             ["python", "-c", "import lifelines, statsmodels, matplotlib; "
                              "print('lifelines', lifelines.__version__)"],
@@ -200,7 +201,7 @@ def cmd_install(args, run=subprocess.run, which=shutil.which) -> int:
     pkgs = recipe_packages(name)
     print(f"Pack {name}: {p['title']}")
     print(f"Installs into: {prefix(name)}  (its own environment; no admin rights; system Python/R untouched)")
-    print(f"Downloads from conda-forge and bioconda, {p['download']}. Usually 10-30 minutes.")
+    print(f"Downloads from conda-forge and bioconda, {p['download']}. A few minutes on a fast connection.")
     print(f"Packages ({len(pkgs)}): " + ", ".join(pkgs))
     if not found:
         print("\n" + MICROMAMBA_HINT)
@@ -218,6 +219,7 @@ def cmd_install(args, run=subprocess.run, which=shutil.which) -> int:
         print("\nNothing downloaded yet. Run again with --yes to install.")
         return 0
     os.makedirs(packs_root(), exist_ok=True)
+    sys.stdout.flush()   # our lines first, then the package manager's (when piped to a log)
     rc = run(cmd, env=env).returncode
     if rc != 0:
         print(f"\nInstall failed ({manager} exit code {rc}). Nothing outside {prefix(name)} was changed.")

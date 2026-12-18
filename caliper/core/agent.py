@@ -195,6 +195,8 @@ class CaliperAgent:
                                  decision="job", steps=steps, raw_stdout="",
                                  provenance_path=job.get("job_id"))
 
+        if hasattr(self.executor, "begin"):   # steps of this task share one folder
+            self.executor.begin()
         stdout, answer = "", {}
         provisioned = set()
         stream = lambda c: emit({"type": "stdout", "text": c[-800:]})

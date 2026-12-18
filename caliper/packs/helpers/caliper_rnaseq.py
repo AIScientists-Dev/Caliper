@@ -49,6 +49,19 @@ def _read_table(x) -> pd.DataFrame:
     return pd.read_csv(x, sep=sep, index_col=0)
 
 
+def _match_samples(samples: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
+    """Index the sample table by the count matrix's column names. Finds the column that holds
+    them when they are not the index (e.g. a CSV read without index_col: 'Unnamed: 0')."""
+    cols = set(map(str, counts.columns))
+    if set(map(str, samples.index)) >= cols:
+        return samples.set_axis(samples.index.map(str))
+    for name in samples.columns:
+        if set(samples[name].astype(str)) >= cols:
+            return samples.set_index(samples[name].astype(str)).drop(columns=[name])
+    raise ValueError(f"No column of the sample table matches the count columns {sorted(cols)[:4]}...; "
+                     f"sample table columns: {list(samples.columns)}")
+
+
 def deseq2(counts, samples, design: str, contrast=None, out_csv: str = "deseq2_results.csv",
            rscript: str = "Rscript") -> pd.DataFrame:
     """Run DESeq2 through Rscript. counts: genes x samples; samples: one row per sample.
@@ -59,8 +72,10 @@ def deseq2(counts, samples, design: str, contrast=None, out_csv: str = "deseq2_r
     """
     tmp = tempfile.mkdtemp(prefix="deseq2_")
     cpath, spath, rpath = (os.path.join(tmp, n) for n in ("counts.csv", "samples.csv", "run.R"))
-    _read_table(counts).to_csv(cpath)
-    _read_table(samples).to_csv(spath)
+    c = _read_table(counts)
+    sm = _match_samples(_read_table(samples), c)
+    c.to_csv(cpath)
+    sm.to_csv(spath)
     with open(rpath, "w") as f:
         f.write(_R)
     fac, lvl, ref = contrast if contrast else ("", "", "")
@@ -107,11 +122,27 @@ def volcano(res: pd.DataFrame, path: str = "volcano.png", padj: float = 0.05, lf
         ax.axvline(x, color=_INK, lw=.5, ls=(0, (3, 3)), alpha=.5)
     ax.axhline(-np.log10(padj), color=_INK, lw=.5, ls=(0, (3, 3)), alpha=.5)
     names = gene_names if gene_names is not None else {}
-    top = d[up | dn].sort_values("padj").head(label)
-    for gid, row in top.iterrows():
-        name = names.get(gid, gid) if hasattr(names, "get") else gid
-        ax.annotate(str(name), (row["log2FoldChange"], row["y"]), xytext=(4, 2),
-                    textcoords="offset points", fontsize=7.5, color=_INK)
+    # label the most significant genes on each side, pushed apart so names never overlap
+    picks = pd.concat([d[up].sort_values("padj").head((label + 1) // 2),
+                       d[dn].sort_values("padj").head(label // 2)])
+    fig.canvas.draw()
+    to_px, to_data = ax.transData.transform, ax.transData.inverted().transform
+    for side in (1, -1):    # one tidy column of names per side, 14 px apart, with leader lines
+        sub = picks[np.sign(picks["log2FoldChange"]) == side].sort_values("y", ascending=False)
+        if sub.empty:
+            continue
+        pts = [to_px((r["log2FoldChange"], r["y"])) for _, r in sub.iterrows()]
+        col = (max(p[0] for p in pts) + 30) if side > 0 else (min(p[0] for p in pts) - 30)
+        ty_prev = None
+        for (gid, row), (px, py) in zip(sub.iterrows(), pts):
+            ty = py if ty_prev is None else min(py, ty_prev - 14)
+            ty_prev = ty
+            lx, ly = to_data((col, ty))
+            name = names.get(gid, gid) if hasattr(names, "get") else gid
+            ax.annotate(str(name), (row["log2FoldChange"], row["y"]), xytext=(lx, ly),
+                        textcoords="data", fontsize=7.5, color=_INK, va="center",
+                        ha="left" if side > 0 else "right",
+                        arrowprops=dict(arrowstyle="-", lw=.4, color=_INK, alpha=.5, shrinkA=1, shrinkB=2))
     ax.set_xlabel("log2 fold change")
     ax.set_ylabel("-log10 adjusted p-value")
     ax.set_title(title, loc="left")
@@ -145,9 +176,14 @@ def heatmap(counts, genes, path: str = "heatmap.png", samples=None, group: str =
     genes = [g for g in genes if g in logn.index]
     m = logn.loc[genes, cols]
     z = m.sub(m.mean(axis=1), axis=0).div(m.std(axis=1).replace(0, 1), axis=0)
+    if groups:   # rows: genes higher in the last group first, then the rest, by size of the gap
+        last = [c for c, g in zip(cols, groups) if g == groups[-1]]
+        gap = z[last].mean(axis=1) - z.drop(columns=last).mean(axis=1)
+        z = z.loc[gap.sort_values(ascending=False).index]
+        genes = list(z.index)
     cmap = LinearSegmentedColormap.from_list("cal", [_DOWN, "#f4f1ea", _UP])
     fig, ax = plt.subplots(figsize=(1.6 + .42 * len(cols), 1.3 + .2 * len(genes)))
-    im = ax.imshow(z.values, aspect="auto", cmap=cmap, vmin=-2.2, vmax=2.2, interpolation="nearest")
+    im = ax.imshow(z.values, aspect="auto", cmap=cmap, vmin=-1.6, vmax=1.6, interpolation="nearest")
     names = gene_names if gene_names is not None else {}
     ax.set_yticks(range(len(genes)))
     ax.set_yticklabels([str(names.get(g, g)) if hasattr(names, "get") else g for g in genes], fontsize=7.5)

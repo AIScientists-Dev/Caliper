@@ -255,7 +255,7 @@ never leaves the machine) or an Anthropic or OpenAI API key.
 
 ```bash
 pip install -e ".[web]"
-caliper pack install rnaseq --yes   # the tools in their own environment, ~1.5 GB, no admin rights
+caliper pack install rnaseq --yes   # the tools in their own environment, 0.9 GB download, 5 GB on disk, no admin rights
 caliper pack doctor rnaseq          # checks each tool runs
 caliper doctor                      # which local model fits this machine; then: ollama pull <it>
 CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # chat page at 127.0.0.1:8000
