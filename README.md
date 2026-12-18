@@ -193,9 +193,9 @@ away, calls fail fast and the console falls back to its rules.
 | Pack | Status |
 |---|---|
 | Coding agents (Claude Code, Codex CLI and desktop app) | Live |
+| Genomics: RNA-seq (`caliper pack install rnaseq`), ChIP-seq (`chipseq`) | Research prototype, see [For biologists](#for-biologists) |
 | Hardware design (Omninvent) | Benchmark below; console pack coming |
 | Biostatistics | Coming |
-| Genomics (RNA-seq) | Coming |
 | Lab instruments (Opentrons, SiLA 2) | Coming |
 | Other personal agents | Coming, as they open an interface |
 
@@ -235,12 +235,35 @@ stays there. The same setup works for a lab server with a local model:
   server you already run (vLLM, LM Studio, a DeepSeek cluster).
 - Every job keeps a record under `~/.caliper/`: whether it brought a person in, and how they
   judged it. Keys and tokens are redacted before anything is kept.
-- Packs for lab work (biostatistics, RNA-seq, lab instruments such as Opentrons and SiLA 2)
-  are listed under [Domain packs](#domain-packs); none is live yet.
+- Packs for lab work are listed under [Domain packs](#domain-packs). RNA-seq and ChIP-seq
+  install today (next section); biostatistics and lab instruments (Opentrons, SiLA 2) are coming.
 
 This repo also holds an earlier research prototype from before the console: a data-analysis
 agent for genomics pipelines with a calibrated accept-or-ask gate, a web app and a lab-server
 pack. It is described in [`docs/SCIENCE.md`](docs/SCIENCE.md).
+
+## For biologists
+
+Point it at your data (a count matrix, or reads plus a reference genome) and ask in plain words. The agent
+plans the steps, runs standard tools (Salmon, DESeq2, edgeR, MACS2, bedtools), and hands
+back a table, a figure and a confidence score; results below your bar go to a person
+instead of being reported as fact. Today it covers RNA-seq differential expression and
+ChIP-seq peak calling. It is a research prototype, tested only on small real projects.
+
+You need Linux or a Mac, and either a local model (Ollama, vLLM or LM Studio; your data
+never leaves the machine) or an Anthropic or OpenAI API key.
+
+```bash
+pip install -e ".[web]"
+caliper pack install rnaseq --yes   # the tools in their own environment, ~1.5 GB, no admin rights
+caliper pack doctor rnaseq          # checks each tool runs
+caliper doctor                      # which local model fits this machine; then: ollama pull <it>
+CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # chat page at 127.0.0.1:8000
+```
+
+`caliper pack install` needs micromamba, mamba or conda; if none is there it prints the
+one-line command to get micromamba. To run it on your own server with our help, start a free
+pilot at https://caliper.morphmind.ai/#pilot .
 
 ## Related work
 
@@ -261,8 +284,8 @@ Watch the repo (Watch > Custom > Releases) to hear when each of these ships.
 ## Status
 
 Research preview. Live: the console for Claude Code and Codex (CLI and desktop app), the
-dial, lessons, the optional local judge, and the Omninvent benchmark. Coming: the domain
-packs above and hands-free mode. Architecture and the maths: [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md).
+dial, lessons, the optional local judge, and the Omninvent benchmark. Prototype: the RNA-seq
+and ChIP-seq packs. Coming: the other domain packs above and hands-free mode. Architecture and the maths: [`docs/DEVELOPERS.md`](docs/DEVELOPERS.md).
 
 ## License
 

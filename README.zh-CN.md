@@ -114,7 +114,7 @@ Qwen4 目前要用 Ollama 跑，vLLM 和 Transformers 还加载不了 `qwen4_moe
 
 ## 领域包
 
-编程 AI（Claude Code、Codex 命令行和桌面版）已可用；硬件设计（Omninvent）有下面的测评，控制台包即将推出；生物统计、基因组 RNA-seq、实验仪器（Opentrons、SiLA 2）、其他个人 AI 助手即将推出。
+编程 AI（Claude Code、Codex 命令行和桌面版）已可用；基因组的 RNA-seq（`caliper pack install rnaseq`）和 ChIP-seq（`chipseq`）是研究原型，见[给生物学家](#给生物学家)；硬件设计（Omninvent）有下面的测评，控制台包即将推出；生物统计、实验仪器（Opentrons、SiLA 2）、其他个人 AI 助手即将推出。
 
 ## 测评
 
@@ -139,9 +139,25 @@ Caliper 跑在 AI 助手所在的那台机器上，必须留在实验室里的�
 - 在实验室机器上跑 AI 助手（Codex 命令行接本地模型，或 Claude Code），同一台机器上运行 `caliper console`。
 - 评判模型也放在本地：`caliper doctor` 读机器内存，推荐一档 Qwen，从笔记本到 128 GB 工作站都有；也可以接你已有的任何兼容 OpenAI 接口的服务（vLLM、LM Studio、DeepSeek 集群）。
 - 每件活都在 `~/.caliper/` 下留记录：有没有叫人来看，人怎么判断的。密钥和令牌在保存前打码。
-- 面向实验室的领域包（生物统计、RNA-seq、Opentrons 和 SiLA 2 等实验仪器）见上面的[领域包](#领域包)，目前都还没上线。
+- 面向实验室的领域包见上面的[领域包](#领域包)。RNA-seq 和 ChIP-seq 现在就能装（见下一节）；生物统计和实验仪器（Opentrons、SiLA 2）即将推出。
 
 这个仓库里还有控制台之前的一个研究原型：给基因组分析流程用的数据分析 AI，带"放行还是问人"的校准关口、网页端和实验室服务器包。说明在 [`docs/SCIENCE.md`](docs/SCIENCE.md)（英文）。
+
+## 给生物学家
+
+给它你的数据（计数矩阵，或测序读段加参考基因组），用大白话提问。分析 AI 自己规划步骤，调用常用工具（Salmon、DESeq2、edgeR、MACS2、bedtools），交回表格、图和一个可信度分数；低于你设定标准的结果交给人看，不当作结论报告。目前覆盖 RNA-seq 差异表达和 ChIP-seq 找峰。这是研究原型，只在少量小型真实项目上测过。
+
+需要 Linux 或 Mac，再加一个本地模型（Ollama、vLLM 或 LM Studio，数据不出这台机器），或者 Anthropic / OpenAI 的 API 密钥。
+
+```bash
+pip install -e ".[web]"
+caliper pack install rnaseq --yes   # 工具装进独立环境，约 1.5 GB，不需要管理员权限
+caliper pack doctor rnaseq          # 逐个检查工具能不能跑
+caliper doctor                      # 这台机器适合哪个本地模型；然后 ollama pull <它>
+CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-data caliper-web   # 对话页面在 127.0.0.1:8000
+```
+
+`caliper pack install` 需要 micromamba、mamba 或 conda；一个都没有时，它会给出安装 micromamba 的一行命令。想在自己的服务器上由我们协助部署，可以在 https://caliper.morphmind.ai/#pilot 申请免费试点。
 
 ## 路线图
 
@@ -155,7 +171,7 @@ Caliper 跑在 AI 助手所在的那台机器上，必须留在实验室里的�
 
 ## 现状
 
-研究预览版。已可用：Claude Code 和 Codex（命令行和桌面版）的控制台、旋钮、经验规则、可选的本地评判模型、Omninvent 测评。即将推出：上面的领域包和免手动模式。
+研究预览版。已可用：Claude Code 和 Codex（命令行和桌面版）的控制台、旋钮、经验规则、可选的本地评判模型、Omninvent 测评。原型：RNA-seq 和 ChIP-seq 领域包。即将推出：上面其余的领域包和免手动模式。
 
 ## 许可
 
