@@ -103,3 +103,22 @@ def test_crashed_last_step_gets_one_repair():
     a = CaliperAgent(load_pack("bio"), MockLLM(), executor=Ex(), provenance=Prov(), self_provision=False)
     r = a.run("find DE genes", [])
     assert Ex.calls == 2 and r.answer == {"n_de": 5}
+
+
+def test_relative_figure_paths_become_absolute(tmp_path):
+    from caliper import CaliperAgent, MockLLM, load_pack
+
+    class LLM(MockLLM):
+        def complete(self, prompt, system=None):
+            if "RESPOND_WITH: plan_json" in prompt:
+                code = "import json; print('CALIPER_RESULT:' + json.dumps({'figures': ['out/v.png']}))"
+                return json.dumps({"summary": "s", "steps": [{"tool": "t", "rationale": "r", "code": code}]})
+            return super().complete(prompt, system)
+
+    class Prov:
+        def record(self, *a, **k):
+            return None
+
+    ex = Executor(workspace=str(tmp_path), confine="none")
+    r = CaliperAgent(load_pack("bio"), LLM(), executor=ex, provenance=Prov()).run("x", [])
+    assert r.answer["figures"] == [os.path.join(ex.shared_dir, "out/v.png")]

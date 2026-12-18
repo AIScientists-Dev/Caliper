@@ -247,6 +247,13 @@ class CaliperAgent:
                 if parsed is not None:
                     answer = parsed
 
+        # steps often save figures under relative names; make them absolute so they can be shown
+        base = getattr(self.executor, "shared_dir", None)
+        if base and isinstance(answer.get("figures"), list):
+            import os
+            answer["figures"] = [f if not isinstance(f, str) or os.path.isabs(f) else os.path.join(base, f)
+                                 for f in answer["figures"]]
+
         emit({"type": "status", "text": "Writing the answer…"})
         answer_text = self._synthesize(task, stdout)
         if answer_text:
