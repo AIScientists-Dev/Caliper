@@ -310,7 +310,11 @@ def _build_agent() -> CaliperAgent:
         data_root = DATA_ROOT
     from ..trust.feedback import FeedbackStore
     feedback = FeedbackStore(os.path.join(WORKSPACE, "feedback.jsonl"))
-    return CaliperAgent(pack=pack, llm=llm, judge=Judge(llm), executor=ex,
+    judge = Judge(llm)
+    if PACK == "biostats":   # a result the tools flagged for review always goes to a person
+        from ..packs.biostats.agent import BiostatsJudge
+        judge = BiostatsJudge(llm)
+    return CaliperAgent(pack=pack, llm=llm, judge=judge, executor=ex,
                         feedback=feedback, data_root=data_root)
 
 

@@ -94,6 +94,11 @@
   .answer h3{font-size:17px;margin:14px 0 6px;letter-spacing:-.01em} .answer h4{font-size:14px;margin:12px 0 4px}
   .answer ul{margin:6px 0 6px 18px} .answer li{margin:3px 0} .answer p{margin:8px 0}
   .answer code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:12.5px}
+  .verdict{margin:14px 0 4px;padding:12px 14px;border-left:3px solid var(--green);background:var(--panel);border-radius:0 8px 8px 0;font-size:14px}
+  .verdict.review{border-left-color:var(--amber)} .verdict b{display:block;margin-bottom:4px}
+  .verdict ul{margin:4px 0 0 18px;color:var(--mut);font-size:13px} .verdict li{margin:2px 0}
+  .gatebadge{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:5px;margin-right:8px;color:var(--accent-fg);background:var(--green)}
+  .gatebadge.sent{background:var(--amber)}
   .review{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
   .review .q{color:var(--text);margin-bottom:10px}
   .fbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -701,7 +706,9 @@ function renderAnswer(a){
     a.top.forEach(r=>{h+='<tr>'+cols.map(c=>'<td class="num">'+(c.toLowerCase().includes('fc')||c.toLowerCase().includes('log')?fmtFC(r[c]):esc(r[c]))+'</td>').join('')+'</tr>';});
     h+='</tbody></table>';
   }
-  const extra=Object.fromEntries(Object.entries(a).filter(([k])=>!['figures','top'].includes(k)));
+  if(a.verdict&&a.verdict.label){const v=a.verdict,rs=(v.reasons||[]).concat(v.notes||[]);
+    h+='<div class="verdict'+(v.status==='review'?' review':'')+'"><b>'+esc(v.label)+'</b>'+(rs.length?'<ul>'+rs.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+'</div>';}
+  const extra=Object.fromEntries(Object.entries(a).filter(([k])=>!['figures','top','verdict','badge'].includes(k)));
   if(Object.keys(extra).length) h+='<details class="raw"><summary>raw result</summary><pre>'+esc(JSON.stringify(extra,null,2))+'</pre></details>';
   return h;
 }
@@ -842,12 +849,16 @@ function renderFinal(host,d){
   const tr=d.trust||0;
   host.appendChild(el('trust','confidence&nbsp;<div class="meter"><i style="width:'+Math.round(tr*100)+'%"></i></div>&nbsp;<b style="color:var(--text)">'+tr.toFixed(2)+'</b>'));
   const rev=el('review');
+  const bar=(d.bar!=null)?Number(d.bar).toFixed(2):null;
+  const flagged=d.answer&&d.answer.verdict&&d.answer.verdict.status==='review';
   const q=d.accepted
-    ? 'Caliper is confident enough to stand behind this on its own. Was it right?'
-    : (d.calibrated
-        ? "This is below the confidence bar you set, so Caliper is asking before you rely on it — does it look right?"
-        : "Caliper can't certify this yet (it hasn't learned your standards). Please confirm — does it look right?");
-  rev.appendChild(el('q',esc(q)));
+    ? 'Confidence '+tr.toFixed(2)+(bar?' is above the bar of '+bar:'')+', so Caliper lets this through on its own. Was it right?'
+    : (flagged
+        ? 'The analysis tools flagged this for a statistician (reasons above), so it comes to you whatever the confidence. Does it look right?'
+        : (d.calibrated
+            ? 'Confidence '+tr.toFixed(2)+' is below the bar of '+(bar||'your setting')+', so Caliper asks you before anyone relies on it. Does it look right?'
+            : "Caliper can't certify this yet (it hasn't learned your standards). Please confirm: does it look right?"));
+  rev.appendChild(el('q','<span class="gatebadge'+(d.accepted?'':' sent')+'">'+(d.accepted?'Let through':'Sent to you')+'</span>'+esc(q)));
   const btns=el('fbtns');const yes=el('fb','👍 Looks right');const no=el('fb no','👎 Not right');
   yes.onclick=()=>sendFeedback(rev,true,tr);no.onclick=()=>sendFeedback(rev,false,tr);
   btns.appendChild(yes);btns.appendChild(no);rev.appendChild(btns);host.appendChild(rev);
@@ -892,7 +903,7 @@ function handle(e,evs,resultHost,sum,det){
     sum.innerHTML='Done · '+(det._steps||0)+' step(s) · click to see how it worked';det.open=false;
     if(det._flow)flowDone(det._flow);
     renderFinal(resultHost,{answer_text:e.answer_text,answer:e.answer,
-      trust:(resultHost._trust!=null?resultHost._trust:0),accepted:e.accepted,calibrated:e.calibrated});
+      trust:(resultHost._trust!=null?resultHost._trust:0),accepted:e.accepted,calibrated:e.calibrated,bar:e.bar});
   }
   else if(e.type==='job'){
     sum.innerHTML='Dispatched to the lab — running in the background';det.open=false;

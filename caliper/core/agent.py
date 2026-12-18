@@ -66,6 +66,11 @@ ANSWER_SYSTEM = (
 )
 
 
+
+def _finite(x):
+    import math
+    return x if isinstance(x, (int, float)) and math.isfinite(x) else None
+
 @dataclass
 class Step:
     tool: str
@@ -273,7 +278,7 @@ class CaliperAgent:
         accepted = bool(self.gate and self.gate.decide(trust).accept)
         decision = "auto-accept" if accepted else "escalate"
         emit({"type": "decision", "decision": decision, "accepted": accepted,
-              "answer": answer, "answer_text": answer_text,
+              "answer": answer, "answer_text": answer_text, "bar": _finite(getattr(self.gate, "tau", None)),
               "calibrated": self.feedback is not None and len(self.feedback) > 0})
 
         result = CaliperResult(task=task, answer=answer, trust=trust,
