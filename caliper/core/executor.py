@@ -127,6 +127,8 @@ class Executor:
         env["CALIPER_INPUTS"] = json.dumps(inputs or [])
         env["TMPDIR"] = rundir
         env["CALIPER_WORKSPACE"] = self.workspace
+        from ..packs.install import installed_bin_dirs   # tools from `caliper pack install`
+        env["PATH"] = os.pathsep.join(installed_bin_dirs() + [env.get("PATH", "")])
 
         if self._use_bwrap():
             cmd = ["bwrap", "--die-with-parent", "--unshare-pid",

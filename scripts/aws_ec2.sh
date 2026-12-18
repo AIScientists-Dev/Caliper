@@ -23,7 +23,7 @@ NAME="${NAME:-caliper-bio}"
 KEY="${KEY:-caliper-key}"
 PEM="$HOME/.secrets/${KEY}.pem"
 SG="${SG:-caliper-bio-sg}"
-ENVFILE="${ENVFILE:-environments/bio-chip.yml}"   # Stage-1 ChIP runtime
+ENVFILE="${ENVFILE:-caliper/packs/envs/chipseq.yml}"   # Stage-1 ChIP runtime
 ENVNAME="${ENVNAME:-caliper-bio-chip}"
 AMI_PARAM="/aws/service/canonical/ubuntu/server/22.04/stable/current/amd64/hvm/ebs-gp2/ami-id"
 

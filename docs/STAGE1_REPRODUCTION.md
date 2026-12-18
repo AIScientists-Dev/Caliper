@@ -49,7 +49,7 @@ directional and locus-level:
 
 ## Pipeline (what Caliper runs)
 
-Runtime: `environments/bio-chip.yml`. Align to **hg19** (the paper's build) so coordinates
+Runtime: `caliper/packs/envs/chipseq.yml`. Align to **hg19** (the paper's build) so coordinates
 compare to its figures.
 `sra-tools` (fetch FASTQ for the GSMs) → `fastqc`/`fastp` (QC/trim) → `bwa`/`bowtie2`
 (align to hg19) → `samtools` (sort/index) → `macs2 callpeak` (treatment vs input) →
@@ -59,7 +59,7 @@ compare to its figures.
 
 Linux x86-64 (bioconda native). ChIP FASTQs are modest (a few GB each), so this is
 **lighter than RNA/STAR** — a 128 GB box is ample headroom; even 64 GB would do.
-Transient AWS EC2 via `scripts/aws_ec2.sh` (use `environments/bio-chip.yml` in `setup`).
+Transient AWS EC2 via `scripts/aws_ec2.sh` (use `caliper/packs/envs/chipseq.yml` in `setup`).
 
 ## Calibration tie-in
 

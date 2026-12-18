@@ -114,7 +114,8 @@ def cmd_doctor(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="caliper",
-                                description="Caliper — a calibrated AI research analyst.")
+                                description="Caliper: autopilot levels for AI agents, plus domain packs "
+                                            "(ready-made analysis tools for a field, e.g. RNA-seq).")
     sub = p.add_subparsers(dest="cmd")
     pi = sub.add_parser("init", help="choose the confined working directory")
     pi.add_argument("path", nargs="?", help="working directory (prompted if omitted)")
@@ -128,6 +129,8 @@ def main(argv=None):
     pk.set_defaults(func=cmd_console)
     pd = sub.add_parser("doctor", help="what local judge model this machine can run, and is it up")
     pd.set_defaults(func=cmd_doctor)
+    from .packs.install import add_parser as add_pack
+    add_pack(sub)
     from .bench.cli import add_parser as add_bench
     add_bench(sub)
     args = p.parse_args(argv)

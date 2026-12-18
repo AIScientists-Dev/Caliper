@@ -1,14 +1,8 @@
-# Caliper bio pack — Stage 1 (RNA) execution environment.
+# Caliper rnaseq pack: the conda recipe behind `caliper pack install rnaseq`.
 #
-# This is the SMALL recipe file. It lives in the repo. The heavy tools it names are
-# downloaded and installed at deploy time, on a Linux x86-64 host, into a conda env
-# OUTSIDE the repo:
-#
-#     conda env create -f environments/bio-rna.yml   # (or: mamba env create ...)
-#     conda activate caliper-bio-rna
-#
-# Reference genomes / indices are larger still and are fetched separately on the host;
-# they are not part of this spec and never live in git.
+# The installer creates an isolated env from this file in ~/.caliper/packs/rnaseq
+# (no admin rights). By hand: micromamba create -p ~/.caliper/packs/rnaseq -f <this file>
+# Reference genomes and indices are fetched separately and never live in git.
 name: caliper-bio-rna
 channels:
   - conda-forge

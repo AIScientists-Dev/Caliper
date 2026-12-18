@@ -1,0 +1,222 @@
+"""Domain packs as one-command installs: `caliper pack list | install <name> | doctor <name>`.
+
+A pack is a conda recipe (caliper/packs/envs/<name>.yml) installed into its own env at
+~/.caliper/packs/<name> with whichever of micromamba / mamba / conda is on PATH. No admin
+rights, nothing touches the system Python or R. Caliper never downloads a package manager
+itself; if none is found it prints the one-line command to get micromamba.
+"""
+from __future__ import annotations
+
+import os
+import platform
+import shutil
+import subprocess
+from typing import Dict, List, Optional
+
+_ENVS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "envs")
+
+# Each check is a command run from the pack's own bin/ directory. A tool passes when it
+# runs and prints something (some, like bwa, print usage and exit non-zero instead of a version).
+PACKS: Dict[str, dict] = {
+    "rnaseq": {
+        "title": "Bulk RNA-seq: QC, quantification, differential expression",
+        "recipe": "rnaseq.yml",
+        "download": "about 1.5 GB to download, about 4 GB on disk",
+        "checks": [
+            ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
+            ["multiqc", "--version"], ["STAR", "--version"], ["hisat2", "--version"],
+            ["salmon", "--version"], ["featureCounts", "-v"], ["samtools", "--version"],
+            ["R", "--version"],
+            ["Rscript", "-e", "suppressMessages({library(DESeq2);library(edgeR);library(limma)});"
+                              "cat('DESeq2', as.character(packageVersion('DESeq2')))"],
+        ],
+    },
+    "chipseq": {
+        "title": "ChIP-seq: alignment, peak calling, coverage tracks",
+        "recipe": "chipseq.yml",
+        "download": "about 0.8 GB to download, about 2.5 GB on disk",
+        "checks": [
+            ["prefetch", "--version"], ["fastqc", "--version"], ["fastp", "--version"],
+            ["multiqc", "--version"], ["bwa"], ["bowtie2", "--version"], ["samtools", "--version"],
+            ["macs2", "--version"], ["bedtools", "--version"], ["bamCoverage", "--version"],
+            ["bedGraphToBigWig"],
+        ],
+    },
+}
+COMING = {
+    "biostats": "Biostatistics: survival, mixed models, power analysis",
+    "hardware": "Lab hardware: instrument logs and run checks",
+}
+MICROMAMBA_HINT = ('No conda-style package manager found. Get micromamba (one file, no admin rights):\n'
+                   '    "${SHELL}" <(curl -L micro.mamba.pm/install.sh)\n'
+                   '  or on a Mac with Homebrew:  brew install micromamba\n'
+                   'Then open a new terminal and run this command again.')
+
+
+def packs_root() -> str:
+    return os.environ.get("CALIPER_PACKS_DIR") or os.path.expanduser("~/.caliper/packs")
+
+
+def prefix(name: str) -> str:
+    return os.path.join(packs_root(), name)
+
+
+def recipe_path(name: str) -> str:
+    return os.path.join(_ENVS_DIR, PACKS[name]["recipe"])
+
+
+def is_installed(name: str) -> bool:
+    return os.path.isdir(os.path.join(prefix(name), "conda-meta"))
+
+
+def installed_bin_dirs() -> List[str]:
+    """bin/ of every installed pack, so the analysis agent finds the tools on PATH."""
+    return [os.path.join(prefix(n), "bin") for n in PACKS if is_installed(n)]
+
+
+def recipe_packages(name: str) -> List[str]:
+    out = []
+    with open(recipe_path(name)) as f:
+        in_deps = False
+        for line in f:
+            s = line.split("#", 1)[0].rstrip()
+            if s.startswith("dependencies:"):
+                in_deps = True
+            elif in_deps and s.strip().startswith("- "):
+                out.append(s.strip()[2:].strip())
+    return out
+
+
+def find_manager(which=shutil.which) -> Optional[tuple]:
+    for m in ("micromamba", "mamba", "conda"):
+        path = which(m)
+        if path:
+            return m, path
+    return None
+
+
+def install_command(manager: str, exe: str, name: str) -> List[str]:
+    if manager == "micromamba":
+        return [exe, "create", "-y", "-p", prefix(name), "-f", recipe_path(name)]
+    return [exe, "env", "create", "-p", prefix(name), "-f", recipe_path(name)]
+
+
+def install_env(manager: str) -> Dict[str, str]:
+    env = dict(os.environ)
+    if manager == "micromamba":   # keep its package cache under ~/.caliper too
+        env.setdefault("MAMBA_ROOT_PREFIX", os.path.join(os.path.dirname(packs_root()), "mamba"))
+    if platform.system() == "Darwin" and platform.machine() == "arm64":
+        env.setdefault("CONDA_SUBDIR", "osx-64")   # many bioconda tools have no Apple-silicon build
+    return env
+
+
+def cmd_list(args) -> int:
+    print("Domain packs (install with: caliper pack install <name>)\n")
+    for n, p in PACKS.items():
+        state = "installed" if is_installed(n) else "not installed"
+        print(f"  {n:<9} {p['title']}  [{state}]")
+    for n, t in COMING.items():
+        print(f"  {n:<9} {t}  [coming]")
+    print(f"\nPacks live in {packs_root()}")
+    return 0
+
+
+def _unknown(name: str) -> int:
+    if name in COMING:
+        print(f"The {name} pack is not ready yet.")
+    else:
+        print(f"No pack named {name!r}. Available: {', '.join(PACKS)}")
+    return 2
+
+
+def cmd_install(args, run=subprocess.run, which=shutil.which) -> int:
+    name = args.name
+    if name not in PACKS:
+        return _unknown(name)
+    p = PACKS[name]
+    if is_installed(name):
+        print(f"{name} is already installed at {prefix(name)}.")
+        print(f"Check it with: caliper pack doctor {name}   (delete that folder to reinstall)")
+        return 0
+    found = find_manager(which)
+    pkgs = recipe_packages(name)
+    print(f"Pack {name}: {p['title']}")
+    print(f"Installs into: {prefix(name)}  (its own environment; no admin rights; system Python/R untouched)")
+    print(f"Downloads from conda-forge and bioconda, {p['download']}. Usually 10-30 minutes.")
+    print(f"Packages ({len(pkgs)}): " + ", ".join(pkgs))
+    if not found:
+        print("\n" + MICROMAMBA_HINT)
+        return 1
+    manager, exe = found
+    cmd = install_command(manager, exe, name)
+    env = install_env(manager)
+    print(f"Using {manager}: {' '.join(cmd)}")
+    if env.get("CONDA_SUBDIR") and not os.environ.get("CONDA_SUBDIR"):
+        print("Apple silicon: installing Intel builds (CONDA_SUBDIR=osx-64), which run under Rosetta.")
+    if args.dry_run:
+        print("\nDry run: nothing downloaded.")
+        return 0
+    if not args.yes:
+        print("\nNothing downloaded yet. Run again with --yes to install.")
+        return 0
+    os.makedirs(packs_root(), exist_ok=True)
+    rc = run(cmd, env=env).returncode
+    if rc != 0:
+        print(f"\nInstall failed ({manager} exit code {rc}). Nothing outside {prefix(name)} was changed.")
+        return rc
+    print(f"\nInstalled. Checking the tools:\n")
+    return cmd_doctor(args, run=run)
+
+
+def check_tools(name: str, run=subprocess.run) -> List[dict]:
+    bindir = os.path.join(prefix(name), "bin")
+    rows = []
+    for check in PACKS[name]["checks"]:
+        exe = os.path.join(bindir, check[0])
+        row = {"tool": check[0], "ok": False, "version": ""}
+        if os.path.exists(exe):
+            try:
+                env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
+                r = run([exe] + check[1:], capture_output=True, text=True, timeout=120, env=env)
+                text = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()
+                lines = [l.strip() for l in text.splitlines() if l.strip()]
+                row["ok"] = bool(lines) and (r.returncode == 0 or len(check) == 1)
+                row["version"] = next((l for l in lines if any(c.isdigit() for c in l)), lines[0] if lines else "")
+            except Exception as e:  # noqa: BLE001
+                row["version"] = f"error: {e}"
+        else:
+            row["version"] = "missing"
+        rows.append(row)
+    return rows
+
+
+def cmd_doctor(args, run=subprocess.run) -> int:
+    name = args.name
+    if name not in PACKS:
+        return _unknown(name)
+    if not is_installed(name):
+        print(f"{name} is not installed. Run: caliper pack install {name} --yes")
+        return 1
+    rows = check_tools(name, run=run)
+    for r in rows:
+        print(f"  {'ok  ' if r['ok'] else 'FAIL'}  {r['tool']:<16} {r['version'][:70]}")
+    bad = [r["tool"] for r in rows if not r["ok"]]
+    print(f"\n{len(rows) - len(bad)} of {len(rows)} tools answer." +
+          (f" Not working: {', '.join(bad)}" if bad else " The analysis agent will find them on its own."))
+    return 1 if bad else 0
+
+
+def add_parser(sub) -> None:
+    pp = sub.add_parser("pack", help="install ready-made tool packs for a field (rnaseq, chipseq)")
+    ps = pp.add_subparsers(dest="pack_cmd")
+    pl = ps.add_parser("list", help="show available packs")
+    pl.set_defaults(func=cmd_list)
+    pi = ps.add_parser("install", help="install a pack into its own environment")
+    pi.add_argument("name")
+    pi.add_argument("--yes", action="store_true", help="go ahead and download")
+    pi.add_argument("--dry-run", action="store_true", help="show what would happen, download nothing")
+    pi.set_defaults(func=cmd_install)
+    pd = ps.add_parser("doctor", help="check that each tool in an installed pack runs")
+    pd.add_argument("name")
+    pd.set_defaults(func=cmd_doctor)
+    pp.set_defaults(func=lambda a: (pp.print_help(), 0)[1])

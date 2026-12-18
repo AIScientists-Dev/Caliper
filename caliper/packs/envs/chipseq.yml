@@ -1,12 +1,9 @@
-# Caliper bio pack — Stage 1 (ChIP-seq) execution environment.
+# Caliper chipseq pack: the conda recipe behind `caliper pack install chipseq`.
 #
-# Small recipe; heavy tools install at deploy time on a Linux x86-64 host:
-#     conda env create -f environments/bio-chip.yml   # (or: mamba env create ...)
-#     conda activate caliper-bio-chip
-#
-# The paper's published analysis used genome build hg19 (GRCh37); align to hg19 so
-# peak coordinates compare directly to its figures. Genome + indices are fetched on
-# the host, not stored in git.
+# The installer creates an isolated env from this file in ~/.caliper/packs/chipseq
+# (no admin rights). By hand: micromamba create -p ~/.caliper/packs/chipseq -f <this file>
+# Reference genomes and indices are fetched separately and never live in git.
+# The Stage-1 reproduction used hg19 (GRCh37) so peak coordinates match the paper.
 name: caliper-bio-chip
 channels:
   - conda-forge
