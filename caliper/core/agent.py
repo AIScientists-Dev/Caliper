@@ -248,11 +248,17 @@ class CaliperAgent:
                     answer = parsed
 
         # steps often save figures under relative names; make them absolute so they can be shown
+        # and show every PNG the steps saved, even ones the model forgot to list
         base = getattr(self.executor, "shared_dir", None)
-        if base and isinstance(answer.get("figures"), list):
+        if base:
+            import glob
             import os
-            answer["figures"] = [f if not isinstance(f, str) or os.path.isabs(f) else os.path.join(base, f)
-                                 for f in answer["figures"]]
+            figs = answer.get("figures") if isinstance(answer.get("figures"), list) else []
+            figs = [f if not isinstance(f, str) or os.path.isabs(f) else os.path.join(base, f) for f in figs]
+            made = sorted(glob.glob(os.path.join(base, "**", "*.png"), recursive=True), key=os.path.getmtime)
+            figs += [f for f in made if f not in figs]
+            if figs:
+                answer["figures"] = figs
 
         emit({"type": "status", "text": "Writing the answer…"})
         answer_text = self._synthesize(task, stdout)

@@ -125,3 +125,22 @@ def test_relative_figure_paths_become_absolute(tmp_path):
     ex = Executor(workspace=str(tmp_path), confine="none")
     r = CaliperAgent(load_pack("bio"), LLM(), executor=ex, provenance=Prov()).run("x", [])
     assert r.answer["figures"] == [os.path.join(ex.shared_dir, "out/v.png")]
+
+
+def test_saved_but_unlisted_figures_are_shown(tmp_path):
+    from caliper import CaliperAgent, MockLLM, load_pack
+
+    class LLM(MockLLM):
+        def complete(self, prompt, system=None):
+            if "RESPOND_WITH: plan_json" in prompt:
+                code = "open('volcano.png', 'wb').write(b'x'); print('CALIPER_RESULT:{}')"
+                return json.dumps({"summary": "s", "steps": [{"tool": "t", "rationale": "r", "code": code}]})
+            return super().complete(prompt, system)
+
+    class Prov:
+        def record(self, *a, **k):
+            return None
+
+    ex = Executor(workspace=str(tmp_path), confine="none")
+    r = CaliperAgent(load_pack("bio"), LLM(), executor=ex, provenance=Prov()).run("x", [])
+    assert r.answer["figures"] == [os.path.join(ex.shared_dir, "volcano.png")]
