@@ -239,7 +239,7 @@ def check_tools(name: str, run=subprocess.run) -> List[dict]:
                 env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
                 r = run([exe] + check[1:], capture_output=True, text=True, timeout=120, env=env)
                 text = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()
-                lines = [l.strip() for l in text.splitlines() if l.strip()]
+                lines = [l.strip().replace(bindir + os.sep, "") for l in text.splitlines() if l.strip()]
                 row["ok"] = bool(lines) and (r.returncode == 0 or len(check) == 1)
                 row["version"] = next((l for l in lines if any(c.isdigit() for c in l)), lines[0] if lines else "")
             except Exception as e:  # noqa: BLE001
