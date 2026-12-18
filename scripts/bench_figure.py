@@ -35,19 +35,19 @@ out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W
        '<defs><style>'
        '.mono{font-family:"IBM Plex Mono","SF Mono",Menlo,Consolas,monospace}'
        '.sans{font-family:"IBM Plex Sans","Helvetica Neue",Helvetica,Arial,sans-serif}'
-       f'.lab{{font-size:12px;font-weight:600;letter-spacing:1.3px;fill:{MUTED}}}'
-       f'.tick{{font-size:13px;fill:{MUTED}}}'
-       f'.val{{font-size:15px;font-weight:600;fill:{INK};paint-order:stroke;stroke:{BG};stroke-width:5px;stroke-linejoin:round}}'
-       f'.note{{font-size:13px;fill:{MUTED}}}'
+       f'.lab{{font-size:14px;font-weight:600;letter-spacing:1.3px;fill:{MUTED}}}'
+       f'.tick{{font-size:16px;fill:{MUTED}}}'
+       f'.val{{font-size:18px;font-weight:600;fill:{INK};paint-order:stroke;stroke:{BG};stroke-width:5px;stroke-linejoin:round}}'
+       f'.note{{font-size:16px;fill:{MUTED}}}'
        '</style></defs>',
        f'<rect width="{W}" height="{H}" rx="18" fill="{BG}"/>',
-       f'<text x="60" y="64" class="sans" font-size="26" font-weight="600" fill="{INK}" letter-spacing="-0.4">'
+       f'<text x="60" y="64" class="sans" font-size="30" font-weight="600" fill="{INK}" letter-spacing="-0.4">'
        'Does Caliper keep its promise?</text>',
-       f'<text x="60" y="92" class="mono lab">OMNINVENT BENCH · {n} HARDWARE DESIGNS · {splits} RANDOM SPLITS · '
+       f'<text x="60" y="96" class="mono lab">OMNINVENT BENCH · {n} HARDWARE DESIGNS · {splits} RANDOM SPLITS · '
        f'NO GATE: {pct(base, 1)} WRONG</text>']
 
 # shared geometry
-T, B = 170, 470            # plot top / baseline
+T, B = 184, 470            # plot top / baseline
 PW = 460                   # plot width
 panels = [(80, "LET THROUGH WITHOUT A PERSON", "share of designs"),
           (660, "WRONG AMONG THOSE LET THROUGH", "lower is better")]
@@ -102,7 +102,7 @@ for i, r in enumerate(rows):
     out.append(f'<line x1="{x - 20:.1f}" x2="{x + 20:.1f}" y1="{yr(a):.1f}" y2="{yr(a):.1f}" stroke="{INK}" stroke-width="2.5"/>')
     c = r["caliper"]
     if c["pass_rate"] <= 0:
-        out.append(f'<text x="{x:.1f}" y="{B - 44}" text-anchor="middle" class="sans note">none passed</text>')
+        out.append(f'<text x="{x:.1f}" y="{B - 44}" text-anchor="middle" class="sans note">none</text>')
         continue
     e = c["error"]
     out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{yr(e["p10"]):.1f}" y2="{yr(e["p90"]):.1f}" stroke="{GREEN}" stroke-width="2"/>')
@@ -118,8 +118,8 @@ out.append(f'<line x1="{x0}" x2="{x0 + 22}" y1="{ly}" y2="{ly}" stroke="{INK}" s
            f'<text x="{x0 + 124}" y="{ly + 4}" class="sans note">actual, line = middle 80% of splits</text>')
 out.append(f'<text x="80" y="{T - 14}" class="sans note">the rest goes to a person</text>')
 
-out.append(f'<text x="60" y="{H - 28}" class="sans note">One checker run (GPT-6.3 Astra), one scoring rule. '
-           'At 1% and 2% there are too few labelled designs to let anything through. Reproduce: caliper bench omninvent</text>')
+out.append(f'<text x="60" y="{H - 28}" class="sans note">One checker run (GPT-6.3 Astra). '
+           'At 1% and 2%, too few labelled designs to let anything through. Reproduce: caliper bench omninvent</text>')
 out.append('</svg>')
 open(OUT, "w").write("\n".join(out) + "\n")
 print(OUT)

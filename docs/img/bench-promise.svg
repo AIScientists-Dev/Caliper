@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d">
 <title id="t">Omninvent Bench: does Caliper keep its promise?</title>
 <desc id="d">213 hardware designs, 200 random splits. Left: share of designs let through without a person at each promised maximum error. Right: the actual error among those, with the range over 80% of splits, against the promise and against 11.3% with no gate.</desc>
-<defs><style>.mono{font-family:"IBM Plex Mono","SF Mono",Menlo,Consolas,monospace}.sans{font-family:"IBM Plex Sans","Helvetica Neue",Helvetica,Arial,sans-serif}.lab{font-size:12px;font-weight:600;letter-spacing:1.3px;fill:#6a6558}.tick{font-size:13px;fill:#6a6558}.val{font-size:15px;font-weight:600;fill:#1c1a15;paint-order:stroke;stroke:#ece9e0;stroke-width:5px;stroke-linejoin:round}.note{font-size:13px;fill:#6a6558}</style></defs>
+<defs><style>.mono{font-family:"IBM Plex Mono","SF Mono",Menlo,Consolas,monospace}.sans{font-family:"IBM Plex Sans","Helvetica Neue",Helvetica,Arial,sans-serif}.lab{font-size:14px;font-weight:600;letter-spacing:1.3px;fill:#6a6558}.tick{font-size:16px;fill:#6a6558}.val{font-size:18px;font-weight:600;fill:#1c1a15;paint-order:stroke;stroke:#ece9e0;stroke-width:5px;stroke-linejoin:round}.note{font-size:16px;fill:#6a6558}</style></defs>
 <rect width="1200" height="600" rx="18" fill="#ece9e0"/>
-<text x="60" y="64" class="sans" font-size="26" font-weight="600" fill="#1c1a15" letter-spacing="-0.4">Does Caliper keep its promise?</text>
-<text x="60" y="92" class="mono lab">OMNINVENT BENCH · 213 HARDWARE DESIGNS · 200 RANDOM SPLITS · NO GATE: 11.3% WRONG</text>
-<text x="80" y="134" class="mono lab" fill="#1c1a15" style="fill:#1c1a15">LET THROUGH WITHOUT A PERSON</text>
+<text x="60" y="64" class="sans" font-size="30" font-weight="600" fill="#1c1a15" letter-spacing="-0.4">Does Caliper keep its promise?</text>
+<text x="60" y="96" class="mono lab">OMNINVENT BENCH · 213 HARDWARE DESIGNS · 200 RANDOM SPLITS · NO GATE: 11.3% WRONG</text>
+<text x="80" y="148" class="mono lab" fill="#1c1a15" style="fill:#1c1a15">LET THROUGH WITHOUT A PERSON</text>
 <line x1="80" x2="540" y1="470" y2="470" stroke="#1c1a15" stroke-width="1"/>
 <text x="126.0" y="494" text-anchor="middle" class="mono tick">1%</text>
 <text x="218.0" y="494" text-anchor="middle" class="mono tick">2%</text>
@@ -13,7 +13,7 @@
 <text x="402.0" y="494" text-anchor="middle" class="mono tick">10%</text>
 <text x="494.0" y="494" text-anchor="middle" class="mono tick">20%</text>
 <text x="310.0" y="520" text-anchor="middle" class="sans note">Promise: at most this share wrong among what passes</text>
-<text x="660" y="134" class="mono lab" fill="#1c1a15" style="fill:#1c1a15">WRONG AMONG THOSE LET THROUGH</text>
+<text x="660" y="148" class="mono lab" fill="#1c1a15" style="fill:#1c1a15">WRONG AMONG THOSE LET THROUGH</text>
 <line x1="660" x2="1120" y1="470" y2="470" stroke="#1c1a15" stroke-width="1"/>
 <text x="706.0" y="494" text-anchor="middle" class="mono tick">1%</text>
 <text x="798.0" y="494" text-anchor="middle" class="mono tick">2%</text>
@@ -21,40 +21,40 @@
 <text x="982.0" y="494" text-anchor="middle" class="mono tick">10%</text>
 <text x="1074.0" y="494" text-anchor="middle" class="mono tick">20%</text>
 <text x="890.0" y="520" text-anchor="middle" class="sans note">Promise: at most this share wrong among what passes</text>
-<line x1="80" x2="540" y1="395.0" y2="395.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="399.0" text-anchor="end" class="mono tick">25%</text>
-<line x1="80" x2="540" y1="320.0" y2="320.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="324.0" text-anchor="end" class="mono tick">50%</text>
-<line x1="80" x2="540" y1="245.0" y2="245.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="249.0" text-anchor="end" class="mono tick">75%</text>
-<line x1="80" x2="540" y1="170.0" y2="170.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="174.0" text-anchor="end" class="mono tick">100%</text>
+<line x1="80" x2="540" y1="398.5" y2="398.5" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="402.5" text-anchor="end" class="mono tick">25%</text>
+<line x1="80" x2="540" y1="327.0" y2="327.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="331.0" text-anchor="end" class="mono tick">50%</text>
+<line x1="80" x2="540" y1="255.5" y2="255.5" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="259.5" text-anchor="end" class="mono tick">75%</text>
+<line x1="80" x2="540" y1="184.0" y2="184.0" stroke="#d5d0c3" stroke-width="1"/><text x="70" y="188.0" text-anchor="end" class="mono tick">100%</text>
 <text x="126.0" y="458" text-anchor="middle" class="sans note">none</text>
 <text x="218.0" y="458" text-anchor="middle" class="sans note">none</text>
-<path d="M288.0 470 V462.2 Q288.0 458.2 292.0 458.2 H328.0 Q332.0 458.2 332.0 462.2 V470 Z" fill="#2f8f57"/>
-<text x="310.0" y="448.2" text-anchor="middle" class="mono val">4%</text>
-<path d="M380.0 470 V280.9 Q380.0 276.9 384.0 276.9 H420.0 Q424.0 276.9 424.0 280.9 V470 Z" fill="#2f8f57"/>
-<text x="402.0" y="266.9" text-anchor="middle" class="mono val">64%</text>
-<path d="M472.0 470 V180.4 Q472.0 176.4 476.0 176.4 H512.0 Q516.0 176.4 516.0 180.4 V470 Z" fill="#2f8f57"/>
-<text x="494.0" y="166.4" text-anchor="middle" class="mono val">98%</text>
-<line x1="660" x2="1120" y1="401.8" y2="401.8" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="405.8" text-anchor="end" class="mono tick">5%</text>
-<line x1="660" x2="1120" y1="333.6" y2="333.6" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="337.6" text-anchor="end" class="mono tick">10%</text>
-<line x1="660" x2="1120" y1="265.5" y2="265.5" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="269.5" text-anchor="end" class="mono tick">15%</text>
-<line x1="660" x2="1120" y1="197.3" y2="197.3" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="201.3" text-anchor="end" class="mono tick">20%</text>
-<line x1="660" x2="1120" y1="316.4" y2="316.4" stroke="#6a6558" stroke-width="1.5" stroke-dasharray="2 4"/><text x="664" y="308.4" class="sans note">no gate: 11.3% wrong</text>
-<line x1="686.0" x2="726.0" y1="456.4" y2="456.4" stroke="#1c1a15" stroke-width="2.5"/>
-<text x="706.0" y="426" text-anchor="middle" class="sans note">none passed</text>
-<line x1="778.0" x2="818.0" y1="442.7" y2="442.7" stroke="#1c1a15" stroke-width="2.5"/>
-<text x="798.0" y="426" text-anchor="middle" class="sans note">none passed</text>
-<line x1="870.0" x2="910.0" y1="401.8" y2="401.8" stroke="#1c1a15" stroke-width="2.5"/>
-<line x1="890.0" x2="890.0" y1="408.9" y2="390.9" stroke="#2f8f57" stroke-width="2"/>
-<circle cx="890.0" cy="398.6" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
-<text x="916.0" y="403.6" class="mono val">5.2%</text>
-<line x1="962.0" x2="1002.0" y1="333.6" y2="333.6" stroke="#1c1a15" stroke-width="2.5"/>
-<line x1="982.0" x2="982.0" y1="451.1" y2="411.6" stroke="#2f8f57" stroke-width="2"/>
-<circle cx="982.0" cy="426.2" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
-<text x="1008.0" y="431.2" class="mono val">3.2%</text>
-<line x1="1054.0" x2="1094.0" y1="197.3" y2="197.3" stroke="#1c1a15" stroke-width="2.5"/>
-<line x1="1074.0" x2="1074.0" y1="355.3" y2="278.8" stroke="#2f8f57" stroke-width="2"/>
-<circle cx="1074.0" cy="320.3" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
-<text x="1100.0" y="325.3" class="mono val">11.0%</text>
-<line x1="660" x2="682" y1="156" y2="156" stroke="#1c1a15" stroke-width="2.5"/><text x="690" y="160" class="sans note">promise</text><circle cx="770" cy="156" r="6" fill="#2f8f57"/><line x1="770" x2="770" y1="146" y2="166" stroke="#2f8f57" stroke-width="2"/><text x="784" y="160" class="sans note">actual, line = middle 80% of splits</text>
-<text x="80" y="156" class="sans note">the rest goes to a person</text>
-<text x="60" y="572" class="sans note">One checker run (GPT-6.3 Astra), one scoring rule. At 1% and 2% there are too few labelled designs to let anything through. Reproduce: caliper bench omninvent</text>
+<path d="M288.0 470 V462.8 Q288.0 458.8 292.0 458.8 H328.0 Q332.0 458.8 332.0 462.8 V470 Z" fill="#2f8f57"/>
+<text x="310.0" y="448.8" text-anchor="middle" class="mono val">4%</text>
+<path d="M380.0 470 V289.9 Q380.0 285.9 384.0 285.9 H420.0 Q424.0 285.9 424.0 289.9 V470 Z" fill="#2f8f57"/>
+<text x="402.0" y="275.9" text-anchor="middle" class="mono val">64%</text>
+<path d="M472.0 470 V194.1 Q472.0 190.1 476.0 190.1 H512.0 Q516.0 190.1 516.0 194.1 V470 Z" fill="#2f8f57"/>
+<text x="494.0" y="180.1" text-anchor="middle" class="mono val">98%</text>
+<line x1="660" x2="1120" y1="405.0" y2="405.0" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="409.0" text-anchor="end" class="mono tick">5%</text>
+<line x1="660" x2="1120" y1="340.0" y2="340.0" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="344.0" text-anchor="end" class="mono tick">10%</text>
+<line x1="660" x2="1120" y1="275.0" y2="275.0" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="279.0" text-anchor="end" class="mono tick">15%</text>
+<line x1="660" x2="1120" y1="210.0" y2="210.0" stroke="#d5d0c3" stroke-width="1"/><text x="650" y="214.0" text-anchor="end" class="mono tick">20%</text>
+<line x1="660" x2="1120" y1="323.5" y2="323.5" stroke="#6a6558" stroke-width="1.5" stroke-dasharray="2 4"/><text x="664" y="315.5" class="sans note">no gate: 11.3% wrong</text>
+<line x1="686.0" x2="726.0" y1="457.0" y2="457.0" stroke="#1c1a15" stroke-width="2.5"/>
+<text x="706.0" y="426" text-anchor="middle" class="sans note">none</text>
+<line x1="778.0" x2="818.0" y1="444.0" y2="444.0" stroke="#1c1a15" stroke-width="2.5"/>
+<text x="798.0" y="426" text-anchor="middle" class="sans note">none</text>
+<line x1="870.0" x2="910.0" y1="405.0" y2="405.0" stroke="#1c1a15" stroke-width="2.5"/>
+<line x1="890.0" x2="890.0" y1="411.8" y2="394.6" stroke="#2f8f57" stroke-width="2"/>
+<circle cx="890.0" cy="401.9" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
+<text x="916.0" y="406.9" class="mono val">5.2%</text>
+<line x1="962.0" x2="1002.0" y1="340.0" y2="340.0" stroke="#1c1a15" stroke-width="2.5"/>
+<line x1="982.0" x2="982.0" y1="451.9" y2="414.3" stroke="#2f8f57" stroke-width="2"/>
+<circle cx="982.0" cy="428.3" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
+<text x="1008.0" y="433.3" class="mono val">3.2%</text>
+<line x1="1054.0" x2="1094.0" y1="210.0" y2="210.0" stroke="#1c1a15" stroke-width="2.5"/>
+<line x1="1074.0" x2="1074.0" y1="360.7" y2="287.8" stroke="#2f8f57" stroke-width="2"/>
+<circle cx="1074.0" cy="327.2" r="6" fill="#2f8f57" stroke="#ece9e0" stroke-width="2"/>
+<text x="1100.0" y="332.2" class="mono val">11.0%</text>
+<line x1="660" x2="682" y1="170" y2="170" stroke="#1c1a15" stroke-width="2.5"/><text x="690" y="174" class="sans note">promise</text><circle cx="770" cy="170" r="6" fill="#2f8f57"/><line x1="770" x2="770" y1="160" y2="180" stroke="#2f8f57" stroke-width="2"/><text x="784" y="174" class="sans note">actual, line = middle 80% of splits</text>
+<text x="80" y="170" class="sans note">the rest goes to a person</text>
+<text x="60" y="572" class="sans note">One checker run (GPT-6.3 Astra). At 1% and 2%, too few labelled designs to let anything through. Reproduce: caliper bench omninvent</text>
 </svg>
