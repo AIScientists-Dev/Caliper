@@ -159,4 +159,4 @@ Caliper 跑在 AI 助手所在的那台机器上，必须留在实验室里的�
 
 ## 许可
 
-MorphMind Research License v1.0，研究和非商业用途免费，商业使用请联系 [morphmind.ai](https://morphmind.ai)。
+Apache License 2.0，见 [`LICENSE`](LICENSE)。
