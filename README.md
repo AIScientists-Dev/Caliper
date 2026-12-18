@@ -4,10 +4,18 @@
 
 ### Let your AI agents run. Caliper tells you when to look.
 
-[![License](https://img.shields.io/badge/license-Apache%202.0-2f8f57.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)](tests/)
-[![Status](https://img.shields.io/badge/status-research%20preview-orange.svg)](#status)
+<a href="https://caliper.morphmind.ai/open/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/morphmind-mark-cream.svg"><img src="docs/favicon.svg" alt="MorphMind" height="18" align="absmiddle"></picture>&nbsp;<b>Caliper by MorphMind</b></a>
+
+<a href="https://github.com/AIScientists-Dev/Caliper/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/AIScientists-Dev/Caliper?style=flat-square&labelColor=1c1a15&color=2f8f57&label=release"></a>
+<a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="pyproject.toml"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="tests/"><img alt="Tests passing" src="https://img.shields.io/badge/tests-passing-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="https://github.com/AIScientists-Dev/Caliper/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/AIScientists-Dev/Caliper?style=flat-square&labelColor=1c1a15&color=47433a&logo=github&logoColor=ece9e0"></a>
+<a href="#status"><img alt="Status: research preview" src="https://img.shields.io/badge/status-research%20preview-6a6558?style=flat-square&labelColor=1c1a15"></a><br>
+<a href="docs/LOCAL.md"><img alt="Local-first, no cloud" src="https://img.shields.io/badge/local--first-no%20cloud-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="#try-it-in-60-seconds"><img alt="Works with Claude Code" src="https://img.shields.io/badge/works%20with-Claude%20Code-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="#try-it-in-60-seconds"><img alt="Works with Codex" src="https://img.shields.io/badge/works%20with-Codex-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="docs/LOCAL.md"><img alt="Local models: Ollama" src="https://img.shields.io/badge/local%20models-Ollama-47433a?style=flat-square&labelColor=1c1a15"></a>
 
 Chinese: [README.zh-CN.md](README.zh-CN.md)
 
@@ -42,6 +50,7 @@ add Caliper next to it.
 
 ```bash
 git clone https://github.com/AIScientists-Dev/Caliper && cd Caliper
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 caliper console --demo     # invented jobs, for a first look
 caliper console            # your own Claude Code and Codex jobs
@@ -103,18 +112,49 @@ More packs (ChIP-seq, hardware design, lab instruments): [docs/packs](docs/packs
 
 ## Benchmarks
 
-Hardware design, public Omninvent set, 213 designs, 200 random splits. Without Caliper, 11.3%
-of designs are wrong. Each row asks for "at most this share wrong among the designs let
-through without a human".
+The question each benchmark asks: you promise "at most X% wrong among the work that passes
+without a person". Does Caliper keep that promise, and how much work does it let through?
+Each set is split at random into half for calibration and half for testing, 200 times.
 
-| Promise | Let through without a human | Wrong among those | Splits where the promise broke |
+- **[Omninvent Bench](https://github.com/omninvent/omninvent-open)** (Apache-2.0): 213 hardware
+  device designs, 160 with one planted fault and 53 unusual but correct ones. The agent's job is
+  to say whether a design is faulty.
+- **[CausalPitfalls](https://github.com/dudududuu/CausalPitfalls)** (MIT, ICLR 2026): causal-inference
+  questions with real data (Simpson's paradox, collider bias, mediation and 12 more), graded
+  against the benchmark's own rubric.
+- **RNA-seq hand check**: eight questions about the public `airway` dataset, each answer checked
+  by hand against DESeq2. Small, and not split; details in [docs/packs/rnaseq.md](docs/packs/rnaseq.md#a-real-run-checked-by-hand).
+
+|  | **Omninvent Bench** | **CausalPitfalls** | **RNA-seq hand check** |
 |---|---|---|---|
-| 5% | 4% | 5.2% | 8 of 200 |
-| 10% | 64% | 3.2% | 3 of 200 |
-| 20% | 98% | 11.0% | 0 of 200 |
+| Field | Hardware design | Causal inference | Genomics |
+| Items | 213 designs | 176 questions | 8 questions |
+| Agent under test | GPT-6.3 Astra (Codex), one run | Qwen4 35B-A3B, local in Ollama | Qwen4 35B-A3B, local in Ollama |
+| Wrong with no gate | 11.3% | 74% | 3 of 8 not answered properly |
+| At a 10% promise: let through without a person | 64% | 0% | 5 of 8 (a fixed confidence bar, not a promise) |
+| Wrong among those | 3.2% (1.4% to 4.3% in 80% of splits) | none passed | 0 of 5 |
+| Splits that broke the promise | 3 of 200 | 0 of 200 | one run, no splits |
+| What it shows | Caliper let through every design the agent flagged with a named fault and sent every "all clear" to a person. What passed was wrong about 3 times in 100, against 11 with no gate. | The agent was wrong three times in four, and its confidence ran backwards: it was surest on the hardest questions. Caliper let nothing through. It refused rather than pass bad work. | The three bad answers (two with no answer, one with a false statement) went to a person. One small test, not a benchmark. |
 
-One system, one run; the caveats and how to reproduce it are in
-[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#benchmark-details).
+<p align="center"><img src="docs/img/bench-promise.png" alt="Omninvent Bench, 213 designs, 200 splits. Left: share let through without a person at a promised maximum error of 1, 2, 5, 10 and 20 percent: none, none, 4, 64 and 98 percent. Right: actual error among those: none passed, none passed, 5.2, 3.2 and 11.0 percent, against the promise and against 11.3 percent with no gate." width="860"></p>
+
+At 1% and 2% there are too few labelled designs to let anything through, so everything goes to a
+person. At 5% very little passes and the error sits just above the promise (5.2%), so treat that
+row as weak. The full per-promise tables are in
+[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#benchmark-details) and
+[caliper/bench/CAUSALPITFALLS.md](caliper/bench/CAUSALPITFALLS.md), with the caveats.
+
+Reproduce (each writes an HTML report to `~/.caliper/bench/`):
+
+```bash
+git clone https://github.com/omninvent/omninvent-open ../omninvent-open
+caliper bench omninvent                       # under a second, no model calls
+
+git clone https://github.com/dudududuu/CausalPitfalls ../CausalPitfalls
+caliper bench causalpitfalls --collect        # asks your agent (--endpoint, --model; default a local
+                                              # Ollama Qwen4) and a judge model (ANTHROPIC_API_KEY)
+caliper bench causalpitfalls                  # re-run the splits from the cache
+```
 
 ## Roadmap
 

@@ -4,6 +4,19 @@
 
 ### 放手让 AI 助手干活，Caliper 告诉你什么时候该看一眼
 
+<a href="https://caliper.morphmind.ai/open/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/morphmind-mark-cream.svg"><img src="docs/favicon.svg" alt="MorphMind" height="18" align="absmiddle"></picture>&nbsp;<b>Caliper by MorphMind</b></a>
+
+<a href="https://github.com/AIScientists-Dev/Caliper/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/AIScientists-Dev/Caliper?style=flat-square&labelColor=1c1a15&color=2f8f57&label=release"></a>
+<a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="pyproject.toml"><img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="tests/"><img alt="Tests passing" src="https://img.shields.io/badge/tests-passing-2f8f57?style=flat-square&labelColor=1c1a15"></a>
+<a href="https://github.com/AIScientists-Dev/Caliper/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/AIScientists-Dev/Caliper?style=flat-square&labelColor=1c1a15&color=47433a&logo=github&logoColor=ece9e0"></a>
+<a href="#status"><img alt="Status: research preview" src="https://img.shields.io/badge/status-research%20preview-6a6558?style=flat-square&labelColor=1c1a15"></a><br>
+<a href="docs/LOCAL.md"><img alt="Local-first, no cloud" src="https://img.shields.io/badge/local--first-no%20cloud-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="#60-秒上手"><img alt="Works with Claude Code" src="https://img.shields.io/badge/works%20with-Claude%20Code-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="#60-秒上手"><img alt="Works with Codex" src="https://img.shields.io/badge/works%20with-Codex-47433a?style=flat-square&labelColor=1c1a15"></a>
+<a href="docs/LOCAL.md"><img alt="Local models: Ollama" src="https://img.shields.io/badge/local%20models-Ollama-47433a?style=flat-square&labelColor=1c1a15"></a>
+
 [English](README.md)
 
 </div>
@@ -27,6 +40,7 @@ Caliper 不是 AI 助手，它自己不干活。它待在你已经在用的编�
 
 ```bash
 git clone https://github.com/AIScientists-Dev/Caliper && cd Caliper
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 caliper console --demo     # 先看演示（虚构的活）
 caliper console            # 看你自己的 Claude Code 和 Codex
@@ -75,15 +89,38 @@ L0（活是你自己干）和 L1（每处改动都要你批）在旋钮以下。
 
 ## 测评
 
-硬件设计，公开的 Omninvent 数据集，213 个设计，200 次随机划分。不用 Caliper 时 11.3% 的设计是错的。每一行要求"不经人工放行的设计里，错的不超过这个比例"。
+每个测评问的是同一件事：你承诺"不经人工放行的活里，错的不超过 X%"，Caliper 守不守得住，又能放行多少。每个数据集随机分成两半，一半校准、一半检验，重复 200 次。
 
-| 承诺 | 不经人工直接放行 | 放行里错的比例 | 承诺被打破的划分 |
+- **[Omninvent Bench](https://github.com/omninvent/omninvent-open)**（Apache-2.0）：213 个硬件设备设计，160 个各埋了一个故障，53 个少见但正确。AI 的任务是判断设计有没有问题。
+- **[CausalPitfalls](https://github.com/dudududuu/CausalPitfalls)**（MIT，ICLR 2026）：带真实数据的因果推断题（辛普森悖论、碰撞偏差、中介效应等 15 类），按测评自带的评分细则打分。
+- **RNA-seq 人工核对**：在公开的 `airway` 数据上问 8 个问题，每个回答都和手动跑的 DESeq2 对过。规模小，也没有随机划分，详见 [docs/packs/rnaseq.md](docs/packs/rnaseq.md#a-real-run-checked-by-hand)（英文）。
+
+|  | **Omninvent Bench** | **CausalPitfalls** | **RNA-seq 人工核对** |
 |---|---|---|---|
-| 5% | 4% | 5.2% | 8 / 200 |
-| 10% | 64% | 3.2% | 3 / 200 |
-| 20% | 98% | 11.0% | 0 / 200 |
+| 领域 | 硬件设计 | 因果推断 | 基因组学 |
+| 题量 | 213 个设计 | 176 道题 | 8 个问题 |
+| 被测的 AI | GPT-6.3 Astra（Codex），跑一次 | Qwen4 35B-A3B，Ollama 本地运行 | Qwen4 35B-A3B，Ollama 本地运行 |
+| 不设关卡时错的比例 | 11.3% | 74% | 8 个里 3 个没答好 |
+| 承诺 10% 时：不经人工放行 | 64% | 0% | 8 个里放行 5 个（用的是固定的信心门槛，不是承诺） |
+| 放行里错的比例 | 3.2%（80% 的划分在 1.4% 到 4.3% 之间） | 没有放行 | 5 个里错 0 个 |
+| 承诺被打破的划分 | 3 / 200 | 0 / 200 | 只跑一次，没有划分 |
+| 说明了什么 | AI 指出具体故障的设计全部放行，说"没问题"的全部交给人。放行的大约每 100 个错 3 个，不设关卡时是 11 个。 | AI 四道错三道，而且越难的题它越有把握，信心是反的。Caliper 一道都没放：宁可全部交给人，也不放错的过去。 | 三个没答好的（两个没给出答案，一个说了错话）都交给了人。只是一次小测试，不算正式测评。 |
 
-只有一个系统、跑了一次；注意事项和复现方法见 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#benchmark-details)（英文）。
+<p align="center"><img src="docs/img/bench-promise.png" alt="Omninvent Bench，213 个设计，200 次划分。左：承诺最多错 1%、2%、5%、10%、20% 时不经人工放行的比例：0、0、4%、64%、98%。右：放行里实际错的比例：没有放行、没有放行、5.2%、3.2%、11.0%，对照承诺和不设关卡时的 11.3%。" width="860"></p>
+
+承诺 1% 和 2% 时，有标签的设计太少，一个都不放行，全部交给人。承诺 5% 时放行很少，实际错误率略高于承诺（5.2%），这一行证据偏弱。每个承诺的完整表格和注意事项见 [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md#benchmark-details) 和 [caliper/bench/CAUSALPITFALLS.md](caliper/bench/CAUSALPITFALLS.md)（英文）。
+
+复现（每条命令都会在 `~/.caliper/bench/` 下生成一份 HTML 报告）：
+
+```bash
+git clone https://github.com/omninvent/omninvent-open ../omninvent-open
+caliper bench omninvent                       # 不到一秒，不调用任何模型
+
+git clone https://github.com/dudududuu/CausalPitfalls ../CausalPitfalls
+caliper bench causalpitfalls --collect        # 调用你的 AI（--endpoint、--model；默认是本地 Ollama 的 Qwen4）
+                                              # 和一个评判模型（需要 ANTHROPIC_API_KEY）
+caliper bench causalpitfalls                  # 用缓存重跑划分
+```
 
 ## 路线图
 
