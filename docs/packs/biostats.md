@@ -11,23 +11,25 @@ the proportional-hazards assumption failing, too few events, many subgroups test
 correction, or arms that differ more than randomisation usually produces. Results flagged
 for review always go to a person: a model cannot talk the gate past a failed check.
 
-<p align="center"><img src="../img/biostats-hero.gif" alt="The chat page on the GBSG2 breast cancer trial: a Kaplan-Meier question answered and marked OK to use, then a subgroup question flagged for a statistician with its forest plot." width="900"></p>
-
 ## What it looks like
 
-Both screens are from real runs in the chat page on the public GBSG2 trial (686 women), with
-Qwen4 35B-A3B in Ollama on one NVIDIA L40S GPU, on 2026-12-17.
+Both figures come from a real run of `examples/biostats_demo.py` on the public GBSG2 trial
+data (686 women), drawn by the pack's own code; no language model is involved in them. The
+badge in the corner is the verdict.
 
 **Survival by arm: OK to use.** Kaplan-Meier curves with the number at risk, the log-rank
-test and the hazard ratio, and the checks it passed.
+test and the hazard ratio. Every check passed.
 
-<p align="center"><img src="../img/biostats-km-ok.png" alt="A Kaplan-Meier answer for hormone therapy vs none, with its verdict OK to use." width="900"></p>
+<p align="center"><img src="../img/biostats_km.png" alt="Kaplan-Meier curves for hormone therapy vs none, with the number at risk, hazard ratio 0.69 and log-rank p 0.003, badge OK to use." width="760"></p>
 
-**Subgroups: statistician should review.** Seven factors tested, so a false "difference" is
-likely somewhere; the one interaction that looks significant does not survive correction.
-The page says so and sends it to a person.
+**Subgroups: statistician should review.** Seven factors were tested, so a false
+"difference" is likely somewhere, and the one interaction that looks significant does not
+survive correction. The reasons are written under the plot.
 
-<p align="center"><img src="../img/biostats-subgroups-review.png" alt="A subgroup forest plot flagged for a statistician, with the reasons in plain words." width="900"></p>
+<p align="center"><img src="../img/biostats_forest.png" alt="Subgroup forest plot, badge Statistician should review, with three reasons listed under it." width="760"></p>
+
+In the chat page (`CALIPER_PACK=biostats`), a result the tools flagged for review always goes
+to a person, whatever the model's confidence.
 
 ## Install
 
@@ -45,9 +47,3 @@ CALIPER_PACK=biostats CALIPER_PROVIDER=local CALIPER_DATA_ROOT=~/my-trial calipe
 Numbers are checked against R's survival package on public trial data: NCCTG lung, women
 vs men, hazard ratio 0.588, the same as R. The full comparison table and what each check
 flags on GBSG2 are in the [pack's own notes](../../caliper/packs/biostats/README.md).
-
-![Kaplan-Meier with number at risk](../img/biostats_km.png)
-![Subgroup forest plot, flagged for review](../img/biostats_forest.png)
-
-Both figures come from a real run of `examples/biostats_demo.py` on the public GBSG2 trial
-data (686 women), drawn by the pack's own code; no language model is involved in them.

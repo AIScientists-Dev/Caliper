@@ -62,11 +62,11 @@ L0（活是你自己干）和 L1（每处改动都要你批）在旋钮以下。
 <td valign="middle"><b>编程 AI</b>。Claude Code 和 Codex 的活集中在一处：哪些等你、哪些要查（写明为什么）、哪些自己跑完了。已可用。<br><br><code>caliper console --demo</code></td>
 </tr>
 <tr>
-<td><a href="docs/packs/rnaseq.md"><img src="docs/img/rnaseq-hero.gif" alt="对话页面分析 airway RNA-seq 数据：选数据，一个问题带火山图和热图被放行，另一个问题交给人。"></a></td>
-<td valign="middle"><b>基因组：RNA-seq</b>。选好数据，用大白话提问。DESeq2 在你自己的机器上跑；可信度不够的答案交给人，并写明原因。研究原型。<br><br><a href="docs/packs/rnaseq.md">RNA-seq 领域包：界面、安装、人工核对过的一次运行</a>（英文）</td>
+<td><a href="docs/packs/rnaseq.md"><img src="docs/img/rnaseq-hero.gif" alt="对话页面在 airway RNA-seq 数据上的一次真实运行：提问、计划，然后是带基因表、火山图、热图和可信度分数的回答。"></a></td>
+<td valign="middle"><b>基因组：RNA-seq</b>。选好数据，用大白话提问。DESeq2 在你自己的机器上跑，每个答案都带可信度分数；低于你设的标准就交给人。研究原型。<br><br><a href="docs/packs/rnaseq.md">RNA-seq 领域包：界面、安装、人工核对过的一次运行</a>（英文）</td>
 </tr>
 <tr>
-<td><a href="docs/packs/biostats.md"><img src="docs/img/biostats-hero.gif" alt="对话页面分析 GBSG2 乳腺癌试验：生存曲线的问题标为可以直接用，亚组问题标为需要统计师复核，附森林图。"></a></td>
+<td><a href="docs/packs/biostats.md"><img src="docs/img/biostats_km.png" alt="生物统计领域包在 GBSG2 乳腺癌试验上画的生存曲线：激素治疗对未治疗，带风险人数，风险比 0.69，标为可以直接用。"></a></td>
 <td valign="middle"><b>临床统计</b>。生存分析、Cox、亚组、基线表，每个结果标"可以直接用"或"需要统计师复核"，并写明原因。研究原型。<br><br><a href="docs/packs/biostats.md">生物统计领域包：界面、安装、和 R 的核对</a>（英文）</td>
 </tr>
 </table>

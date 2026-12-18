@@ -9,27 +9,36 @@ to a person instead of being reported as fact. Today it covers RNA-seq different
 expression and ChIP-seq peak calling. It is a research prototype, tested only on small real
 projects.
 
-<p align="center"><img src="../img/rnaseq-hero.gif" alt="The chat page on the airway RNA-seq data: data picked, a question answered with a volcano plot and heatmap and let through, then another question sent to a person." width="900"></p>
+<p align="center"><img src="../img/rnaseq-hero.gif" alt="A real run of the chat page on the airway RNA-seq data: the question, the plan, then the answer with its gene table, volcano plot, heatmap and confidence score." width="900"></p>
 
 ## What it looks like
 
-All screens below are from real runs on the public `airway` data (see [Data](#data)), with
-Qwen4 35B-A3B in Ollama on one NVIDIA L40S GPU, on 2026-12-17.
+These screens come from one real run on the public `airway` data (see [Data](#data)) on
+2026-12-17: Qwen4 35B-A3B in Ollama on a rented server with one NVIDIA L40S GPU. The run took
+about 2 minutes 20 seconds; the GIF above skips the waiting.
 
-**Pick your data.** The data browser lists the files the server may read; you tick the ones
-the question is about.
+**Your data, then the plan.** The three files picked in the data browser sit above the box.
+While it works, the page shows the pipeline (your data, the tool, the result) and the plan in
+plain words.
 
-<p align="center"><img src="../img/rnaseq-browse.png" alt="The data browser open beside the chat, with the airway count matrix and sample table selected." width="900"></p>
+<p align="center"><img src="../img/rnaseq-plan.png" alt="The chat page while the analysis runs: the question, a pipeline of three boxes (your data, DESeq2 with the pack's helper, result), and the plan in plain words. The three selected files are shown as chips above the input box." width="900"></p>
 
-**Answered and let through.** The answer, its confidence score, and the figures the agent drew
-with the pack's plotting helpers, inline.
+**The answer.** A short answer, then the genes that move most, with fold change and adjusted
+p value, and what is worth checking.
 
-<p align="center"><img src="../img/rnaseq-let-through.png" alt="An answer about the genes that change most with dexamethasone, with a volcano plot and a heatmap, above the confidence bar and let through." width="900"></p>
+<p align="center"><img src="../img/rnaseq-answer.png" alt="The answer: a table of the top genes with log2 fold change, adjusted p value and direction, followed by notes on the glucocorticoid response signature." width="900"></p>
 
-**Sent to a person.** When the confidence is below the bar, the answer is not reported as
-fact. The page says why, in plain words, and asks you.
+**The figures, inline.** The volcano plot and heatmap the agent drew with the pack's plotting
+helpers.
 
-<p align="center"><img src="../img/rnaseq-sent-to-person.png" alt="An answer below the confidence bar, sent to a person, with the reason in plain words." width="900"></p>
+<p align="center"><img src="../img/rnaseq-figures.png" alt="The volcano plot and the top of the heatmap, shown inside the answer." width="900"></p>
+
+**How much to trust it.** Every answer ends with a confidence score and two buttons. Each
+click teaches the gate where your bar is; once it has learned, answers below the bar go to a
+person instead of being reported as fact. This run had no clicks yet, so the page asks. (0.78 is this answer's score; the 0.62 bar in
+the test below is a demo setting.)
+
+<p align="center"><img src="../img/rnaseq-confidence.png" alt="The end of the answer: the bottom of the heatmap, a confidence bar at 0.78, and the question Looks right or Not right." width="900"></p>
 
 ## Install
 
@@ -57,13 +66,12 @@ A real `caliper pack install rnaseq` on a rented Linux server (2026-12-17): 903 
 
 <img src="../img/rnaseq-volcano.png" width="49%" alt="Volcano plot, dexamethasone vs untreated"> <img src="../img/rnaseq-heatmap.png" width="40%" alt="Heatmap of the top 20 genes">
 
-The volcano plot and heatmap the agent drew in an earlier run, with the pack's plotting
-helpers. It compared treated with untreated samples without accounting for which donor each
+The volcano plot and heatmap from the run shown above, full size. It compared treated with untreated samples without accounting for which donor each
 came from (DESeq2 design `~ dex`), and said so in its answer. Its counts match DESeq2 run by
 hand on the same design: 2,694 genes at adjusted p < 0.05, 475 up and 397 down at least
-two-fold. That run took about 2 minutes 20 seconds.
+two-fold.
 
-**How often was it right?** Eight questions about the same data, one run each, checked against
+**How often was it right?** A separate test: eight questions about the same data, one run each, checked against
 DESeq2 run by hand. The confidence bar is the demo setting from `examples/bio_demo.py`
 (0.62), not one learned from a lab's own reviews.
 

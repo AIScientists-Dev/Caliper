@@ -90,11 +90,11 @@ prequential error rates) are in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 <td valign="middle"><b>Coding agents</b>. Claude Code and Codex jobs in one place: what waits for you, what to check and why, what ran alone. Live today.<br><br><code>caliper console --demo</code></td>
 </tr>
 <tr>
-<td><a href="docs/packs/rnaseq.md"><img src="docs/img/rnaseq-hero.gif" alt="The Caliper chat page on the airway RNA-seq data: data picked, a question answered with a volcano plot and heatmap and let through, then another question sent to a person."></a></td>
-<td valign="middle"><b>Genomics: RNA-seq</b>. Pick your data, ask in plain words. DESeq2 runs on your own machine; answers below the confidence bar go to a person, with the reason. Prototype.<br><br><a href="docs/packs/rnaseq.md">RNA-seq pack: screens, install, a hand-checked run</a></td>
+<td><a href="docs/packs/rnaseq.md"><img src="docs/img/rnaseq-hero.gif" alt="A real run of the Caliper chat page on the airway RNA-seq data: the question, the plan, then the answer with its gene table, volcano plot, heatmap and confidence score."></a></td>
+<td valign="middle"><b>Genomics: RNA-seq</b>. Pick your data and ask in plain words. DESeq2 runs on your own machine, and every answer carries a confidence score; answers below your bar go to a person. Prototype.<br><br><a href="docs/packs/rnaseq.md">RNA-seq pack: screens, install, a hand-checked run</a></td>
 </tr>
 <tr>
-<td><a href="docs/packs/biostats.md"><img src="docs/img/biostats-hero.gif" alt="The Caliper chat page on the GBSG2 breast cancer trial: a Kaplan-Meier question answered and marked OK to use, then a subgroup question flagged for a statistician with its forest plot."></a></td>
+<td><a href="docs/packs/biostats.md"><img src="docs/img/biostats_km.png" alt="Kaplan-Meier plot from the biostats pack on the GBSG2 breast cancer trial: hormone therapy vs none, number at risk, hazard ratio 0.69, badge OK to use."></a></td>
 <td valign="middle"><b>Clinical statistics</b>. Survival, Cox, subgroups and Table 1, each marked "OK to use" or "statistician should review", with the reason. Prototype.<br><br><a href="docs/packs/biostats.md">Biostats pack: screens, install, checks against R</a></td>
 </tr>
 </table>
