@@ -278,7 +278,7 @@ Watch the repo (Watch > Custom > Releases) to hear when each of these ships.
 - Answer routine agent questions for you, so fewer jobs need a click.
 - Second opinion: send a doubtful result to a stronger model before it comes to you.
 - More public benchmarks across fields.
-- Lab instruments, through their own APIs.
+- Self-driving lab: drive lab instruments (liquid handlers, plate readers) through their APIs, with a person brought in at the right moments.
 - Other personal AI agents, as they open an interface.
 
 ## Status
